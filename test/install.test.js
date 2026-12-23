@@ -94,3 +94,24 @@ test('scan: records the commit and reads every file at it; no commit when that f
   assert.equal(b.sha, undefined); assert.equal(b.files, 2);
   assert.deepEqual([...new Set(asked)], [SHA, 'main']);
 });
+
+test('skills: the git commands fetch the commit the check read', () => {
+  const sha = 'a'.repeat(40);
+  const root = installFor({ repo: 'o/my-skill', kind: 'skill' }, null, { sha, skillPaths: [''] });
+  assert.equal(root.pin.type, 'git');
+  assert.equal(root.pin.ref, 'aaaaaaa');
+  assert.match(root.blocks[0].code, new RegExp(`^git init -q ~/.claude/skills/my-skill && git -C ~/.claude/skills/my-skill fetch -q --depth 1 https://github.com/o/my-skill.git ${sha} && git -C ~/.claude/skills/my-skill checkout -q FETCH_HEAD$`));
+  assert.match(root.note, /fetch commit aaaaaaa/);
+  const sub = installFor({ repo: 'o/skills', kind: 'skill' }, null, { sha, skillPaths: ['skills/a', 'skills/b'], marketplace: true });
+  assert.equal(sub.blocks[0].code, '/plugin marketplace add o/skills');
+  assert.equal(sub.blocks[1].code, `git init -q skills && git -C skills fetch -q --depth 1 https://github.com/o/skills.git ${sha} && git -C skills checkout -q FETCH_HEAD\ncp -r skills/skills/a ~/.claude/skills/`);
+  assert.match(sub.note, /marketplace follows the repo's default branch/);
+});
+
+test('skills: without a recorded commit, a plain clone and no pin', () => {
+  const r = installFor({ repo: 'o/my-skill', kind: 'skill' }, null, { sha: 'not-a-sha', skillPaths: [''] });
+  assert.equal(r.pin, undefined);
+  assert.equal(r.blocks[0].code, 'git clone --depth 1 https://github.com/o/my-skill.git ~/.claude/skills/my-skill');
+  const sub = installFor({ repo: 'o/skills', kind: 'skill' }, null, { skillPaths: ['x'] });
+  assert.equal(sub.blocks[0].code, 'git clone --depth 1 https://github.com/o/skills.git\ncp -r skills/x ~/.claude/skills/');
+});

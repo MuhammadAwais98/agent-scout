@@ -203,7 +203,8 @@ function checkLine(v) {
   const what = !ck ? 'Code check: not checked yet.'
     : ck.toolsOnly ? esc(ck.text)
       : `<a href="#check">Code check: ${esc(ck.label)} on ${esc(ck.date)}</a>, ${ck.commit ? `GitHub source at commit <a href="${esc(ck.commitUrl)}" rel="nofollow noopener"><code>${esc(ck.commit.slice(0, 7))}</code></a>` : esc(ck.source)}.`;
-  const pkg = pin && ck && !ck.toolsOnly ? ` The check read the repo's source on GitHub, not the package. ${pin.version ? `The pinned version is the one the MCP Registry lists: it usually matches that source, but this is not guaranteed.` : 'The registry gives no fixed version, so the package you get may be newer than the source we checked.'}` : '';
+  const pkg = pin?.type === 'git' && ck && !ck.toolsOnly ? ' The git commands fetch this same commit, so you get exactly the code that was checked.'
+    : pin && ck && !ck.toolsOnly ? ` The check read the repo's source on GitHub, not the package. ${pin.version ? `The pinned version is the one the MCP Registry lists: it usually matches that source, but this is not guaranteed.` : 'The registry gives no fixed version, so the package you get may be newer than the source we checked.'}` : '';
   return `<p class="fine check-line" style="margin-top:12px">${what}${pkg}</p>`;
 }
 
