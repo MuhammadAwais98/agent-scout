@@ -5,11 +5,17 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "collect": "node scripts/collect.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "stdio": "node bin/stdio.mjs"
+  },
+  "bin": {
+    "agentscout": "bin/stdio.mjs"
   }
 }

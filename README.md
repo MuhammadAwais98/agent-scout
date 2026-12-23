@@ -34,6 +34,26 @@ claude mcp add --transport http agentscout https://scout.solutionwing.pk/mcp
 
 Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/). Also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.MuhammadAwais98/agentscout) as `io.github.MuhammadAwais98/agentscout`.
 
+<details>
+<summary>Run it yourself (stdio or Docker)</summary>
+
+The same server runs as a local process, with the data snapshot in this repo (`git pull` to refresh it):
+
+```bash
+git clone --depth 1 https://github.com/MuhammadAwais98/agent-scout.git
+claude mcp add --transport stdio agentscout -- node "$PWD/agent-scout/bin/stdio.mjs"
+```
+
+Or with Docker:
+
+```bash
+docker build -t agentscout agent-scout
+claude mcp add --transport stdio agentscout -- docker run -i --rm agentscout
+```
+
+Node 20+, no dependencies. `GITHUB_TOKEN` (optional) raises the GitHub rate limit for `check_safety` on repos outside the catalog.
+</details>
+
 Then ask:
 
 > *"Which MCP server should I use for Postgres? Check it before we install it."*
@@ -82,7 +102,7 @@ GitHub Actions, daily
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 
 ```bash
-npm test                      # 37 tests, node:test
+npm test                      # 38 tests, node:test
 GITHUB_TOKEN=… npm run collect  # optional: refresh data/ yourself
 npm run dev                   # build the site and serve it with the API on :3000
 ```
@@ -95,7 +115,7 @@ npm run dev                   # build the site and serve it with the API on :300
 | `lib/history.js` | star history and weekly gain |
 | `lib/probe.js` | live tool lists of hosted servers |
 | `lib/install.js` | install commands |
-| `lib/mcp.js`, `api/mcp.js` | the MCP server (stateless Streamable HTTP, no SDK) |
+| `lib/mcp.js`, `api/mcp.js`, `bin/stdio.mjs` | the MCP server (stateless Streamable HTTP, or stdio; no SDK) |
 | `scripts/collect.mjs` | the daily run |
 | `scripts/build.mjs` | the site |
 

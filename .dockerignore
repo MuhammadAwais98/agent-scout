@@ -1,0 +1,8 @@
+.git
+cache
+dist
+node_modules
+test
+site
+scripts
+api

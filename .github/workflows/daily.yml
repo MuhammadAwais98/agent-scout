@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['lib/**', 'scripts/**', 'api/**', 'test/**', 'site/**']
+    paths: ['lib/**', 'scripts/**', 'api/**', 'bin/**', 'test/**', 'site/**', 'Dockerfile']
 
 permissions:
   contents: write
@@ -26,6 +26,11 @@ jobs:
           node-version: 22
       - run: npm test
       - run: node scripts/build.mjs
+      - name: Docker image answers over stdio
+        run: |
+          docker build -q -t agentscout .
+          printf '%s
+' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'             | docker run -i --rm agentscout | tee /dev/stderr | grep -q '"search_tools"'
 
   collect:
     needs: test
