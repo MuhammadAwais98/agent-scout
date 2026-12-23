@@ -10,10 +10,10 @@ const data = {
     { repo: 'acme/pdf-skills', kind: 'skill', desc: 'PDF skills for agents', topics: ['agent-skills'], stars: 80, forks: 2, issues: 0, license: '', lang: 'Python', created: '2025-01-01T00:00:00Z', pushed: '2026-12-01T00:00:00Z', branch: 'main' },
   ],
   scans: {
-    'acme/postgres-mcp': { v: 1, at: '2026-12-24T01:00:00Z', level: 'clean', total: 0, findings: [], caps: ['network'], files: 12, skillPaths: [] },
+    'acme/postgres-mcp': { v: 1, at: '2026-12-24T01:00:00Z', sha: '27190e142ff46b7795382ebdb54bff916d751726', level: 'clean', total: 0, findings: [], caps: ['network'], files: 12, skillPaths: [] },
     'acme/pdf-skills': { v: 1, at: '2026-12-24T01:00:00Z', level: 'review', total: 1, findings: [{ r: 'install-script', s: 'medium', f: 'package.json', l: 4, m: 'postinstall: node x.js' }], caps: [], files: 5, skillPaths: ['skills/pdf'] },
   },
-  registry: { 'acme/postgres-mcp': { repo: 'acme/postgres-mcp', name: 'io.github.acme/postgres', version: '1.2.0', packages: [{ t: 'npm', id: '@acme/postgres-mcp', tr: 'stdio', env: [{ n: 'DATABASE_URL', req: 1, sec: 1 }], args: [] }], remotes: [] } },
+  registry: { 'acme/postgres-mcp': { repo: 'acme/postgres-mcp', name: 'io.github.acme/postgres', version: '1.2.0', packages: [{ t: 'npm', id: '@acme/postgres-mcp', v: '1.2.0', tr: 'stdio', env: [{ n: 'DATABASE_URL', req: 1, sec: 1 }], args: [] }], remotes: [] } },
   history: { days: ['2026-12-17', '2026-12-24'], stars: { 'acme/postgres-mcp': [null, 500], 'acme/pdf-skills': [60, 80] } },
 };
 const ctx = { data, catalog: makeCatalog(data) };
@@ -66,8 +66,21 @@ test('trending uses measured gains; a new repo counts from zero', async () => {
 test('tool_details gives the registry install command with its variables', async () => {
   const r = await call('tool_details', { repo: 'https://github.com/acme/postgres-mcp' });
   assert.equal(r.json.install.source, 'registry');
-  assert.match(r.json.install.steps[0].code, /^claude mcp add --transport stdio --env DATABASE_URL=<secret> postgres -- npx -y @acme\/postgres-mcp$/);
+  assert.match(r.json.install.steps[0].code, /^claude mcp add --transport stdio --env DATABASE_URL=<secret> postgres -- npx -y @acme\/postgres-mcp@1\.2\.0$/);
   assert.deepEqual(r.json.install.variables, ['DATABASE_URL (required) (secret)']);
+});
+
+test('tool_details puts the pinned version and the checked commit next to the install steps', async () => {
+  const r = await call('tool_details', { repo: 'acme/postgres-mcp' });
+  assert.deepEqual(r.json.install.pinned, { package: '@acme/postgres-mcp', type: 'npm', version: '1.2.0', as: '@acme/postgres-mcp@1.2.0' });
+  assert.equal(r.json.install.codeCheck.summary, 'Code check: No issues found on 2026-12-24, GitHub source at commit 27190e1.');
+  assert.equal(r.json.install.codeCheck.commitUrl, 'https://github.com/acme/postgres-mcp/commit/27190e142ff46b7795382ebdb54bff916d751726');
+  assert.match(r.json.install.whatWasChecked, /source on GitHub, not the package/);
+  assert.equal(r.json.safety.checkedCommit, '27190e142ff46b7795382ebdb54bff916d751726');
+  // a scan with no commit on file: the date and the default branch, no link
+  const s = await call('check_safety', { repo: 'acme/pdf-skills' });
+  assert.equal(s.json.checkedCommit, undefined);
+  assert.equal(s.json.checked, 'Code check: Review suggested on 2026-12-24, GitHub source of the default branch (main), commit not recorded.');
 });
 
 test('check_safety answers from the daily check; unknown repos need the live checker', async () => {

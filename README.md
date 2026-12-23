@@ -24,8 +24,8 @@ Thousands of new MCP servers and Agent Skills appear on GitHub every week. Your 
 AgentScout runs every day and keeps three things GitHub doesn't show you:
 
 - **What's rising right now.** Real star growth from daily measurements ("+1.2k ★ in 7 days"), not total stars.
-- **The exact install command.** From the official MCP Registry (npm, PyPI, Docker or hosted URL, with the variables it needs), or the real `SKILL.md` folders for skills. When it doesn't know, it says so.
-- **What's in the code.** Pattern checks for tool poisoning, invisible Unicode, keys committed in the code, install scripts and `curl | sh`, with a link to every line.
+- **The exact install command.** From the official MCP Registry (npm, PyPI, Docker or hosted URL, with the variables it needs), or the real `SKILL.md` folders for skills. When it doesn't know, it says so. The command pins the package version the registry lists (`npx -y pkg@1.2.3`, `uvx pkg@1.2.3`, a Docker tag), so your agent doesn't get a newer release by surprise. When the registry gives no fixed version, the page says so.
+- **What's in the code.** Pattern checks for tool poisoning, invisible Unicode, keys committed in the code, install scripts and `curl | sh`, with a link to every line. Next to the install command you see the date and the GitHub commit the check read. The check reads the repo's source, not the npm or PyPI package: the two usually match, but that is not guaranteed.
 - **The real tool list.** For hosted servers, AgentScout connects like an MCP client and asks for their tools (it never calls one), so you see exactly what your model will be told, and those descriptions get checked too.
 
 And it's an **MCP server**, so your agent can ask it directly.
@@ -69,7 +69,7 @@ Then ask:
 | `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings. |
 | `whats_new` | Repos created in the last N days, most starred first, with GitHub's totals for the week. |
 | `trending` | Most stars gained per day over the last measured week. |
-| `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json`, and the check result. |
+| `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, and the check result with the commit it read. |
 | `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. |
 
 ## What the code check looks for

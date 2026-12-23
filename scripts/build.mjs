@@ -190,16 +190,28 @@ function safetyHtml(v) {
   const s = v.safety;
   if (!s) return `<p class="note">Not checked yet. Popular repos are checked first; <a href="/check/?repo=${encodeURIComponent(v.repo)}">check this one now</a>.</p>`;
   const items = s.items || [];
-  return `<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} finding${s.findings === 1 ? '' : 's'} · ${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}</span></div>
+  return `<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} finding${s.findings === 1 ? '' : 's'} · ${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}${s.checked?.commit ? ` at commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''}</span></div>
 ${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
 ${items.length ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${items.map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></td></tr>`).join('')}</tbody></table>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : '<p class="fine">None of our checks matched in the files we read.</p>'}
 <p class="fine">Automated pattern checks of up to 30 files (code, SKILL.md, package files). A finding means a person should look at that line; tests and examples count lower. "No issues found" is not a guarantee. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
+}
+
+/** Next to the commands: what the code check read (date, commit), and that it read the source, not the package. */
+function checkLine(v) {
+  const ck = v.safety?.checked;
+  const pin = v.install.pin;
+  const what = !ck ? 'Code check: not checked yet.'
+    : ck.toolsOnly ? esc(ck.text)
+      : `<a href="#check">Code check: ${esc(ck.label)} on ${esc(ck.date)}</a>, ${ck.commit ? `GitHub source at commit <a href="${esc(ck.commitUrl)}" rel="nofollow noopener"><code>${esc(ck.commit.slice(0, 7))}</code></a>` : esc(ck.source)}.`;
+  const pkg = pin && ck && !ck.toolsOnly ? ` The check read the repo's source on GitHub, not the package. ${pin.version ? `The pinned version is the one the MCP Registry lists: it usually matches that source, but this is not guaranteed.` : 'The registry gives no fixed version, so the package you get may be newer than the source we checked.'}` : '';
+  return `<p class="fine check-line" style="margin-top:12px">${what}${pkg}</p>`;
 }
 
 function installHtml(v) {
   const ins = v.install;
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
 <div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
+${checkLine(v)}
 ${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
