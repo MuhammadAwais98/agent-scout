@@ -1,0 +1,354 @@
+// Builds the site into dist/ from data/*.json: the home page, one page per repo, the code-check overview, the live
+// check page, connect and about pages, sitemap, robots.txt, llms.txt and a compact catalog for the in-page search.
+// Plain HTML, prerendered: every page works without JavaScript; the script only adds copy buttons, search and the
+// live check. All text from GitHub is escaped.
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LEVELS, loadData, makeCatalog } from '../lib/catalog.js';
+import { TOOLS } from '../lib/mcp.js';
+import { CAPABILITIES, RULES } from '../lib/rules.js';
+import { SITE, esc, num, short } from '../lib/util.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'dist');
+const data = loadData(join(ROOT, 'data'));
+const c = makeCatalog(data);
+const S = c.stats();
+const MCP_URL = `${SITE}/mcp`;
+const updated = c.meta.updated || new Date().toISOString();
+const updatedDay = updated.slice(0, 10);
+const VERSION = Date.parse(c.meta.ran || updated).toString(36); // cache-busting for the css and js
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+const pages = [];
+function emit(path, html, { sitemap = true } = {}) {
+  const file = path.endsWith('/') ? join(OUT, path, 'index.html') : join(OUT, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+  if (sitemap && path.endsWith('/')) pages.push(path);
+}
+
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><path d="M16 16 L16 1.5 A14.5 14.5 0 0 1 29.6 11 Z" fill="#0b7a5f" fill-opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><circle cx="23.5" cy="9" r="2" fill="#3fcf9f"/></svg>`;
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14181f"/><circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M16 16 L16 5 A11 11 0 0 1 26.4 12.4 Z" fill="#3fcf9f"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>`;
+
+const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/safety/', 'Code checks'], ['/check/', 'Check a repo'], ['/about/', 'About']];
+
+function layout({ title, description, path, body, jsonld = null, noindex = false }) {
+  const url = `${SITE}${path}`;
+  const full = title === 'AgentScout' ? 'AgentScout: new MCP servers and Agent Skills, checked before you install' : `${title} · AgentScout`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(full)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(url)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgentScout">
+<meta property="og:title" content="${esc(full)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(url)}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#14181f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css?v=${VERSION}">
+${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/">${LOGO}<span>AgentScout</span><small>by SolutionWing</small></a>
+<nav class="nav" aria-label="Main">${NAV.map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<a class="cta" href="/connect/">Add to your agent</a></nav>
+</div></header>
+<main id="main">
+${body}
+</main>
+<footer class="foot"><div class="wrap">
+<div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a></nav>
+</div></footer>
+<script src="/assets/app.js?v=${VERSION}" defer></script>
+</body>
+</html>
+`;
+}
+
+const codeBlock = (code, { tpl = false, label = '' } = {}) =>
+  `<div>${label ? `<p class="step-label">${esc(label)}</p>` : ''}<div class="codewrap"><pre class="code${tpl ? ' tpl' : ''}"><code>${esc(code)}</code></pre><button type="button" class="copy" data-copy>Copy</button></div></div>`;
+
+const kindBadge = (k) => (k === 'skill' ? '<span class="badge skill">Skill</span>' : k === 'mcp-server' ? '<span class="badge mcp">MCP</span>' : '<span class="badge">Repo</span>');
+const lvlBadge = (s) => (s ? `<span class="lvl lvl-${s.level}">${esc(LEVELS[s.level])}</span>` : '<span class="lvl lvl-none">Not checked yet</span>');
+const gainText = (g) => (g && g.v > 0 ? `<span class="gain" title="Stars gained since ${esc(g.since)}">+${short(g.v)} ★ ${g.days}d</span>` : '');
+const nameHtml = (repo) => { const [o, n] = repo.split('/'); return `<span class="own">${esc(o)}/</span>${esc(n)}`; };
+const pagePath = (repo) => `/t/${repo}/`;
+
+function row(it, i, { rank = true } = {}) {
+  const s = c.scanOf(it);
+  return `<li class="row">${rank ? `<span class="rank">${i + 1}</span>` : ''}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(it.desc || 'No description.')}</span></a><span class="row-meta">${kindBadge(it.kind)}${gainText(c.gain(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(s)}</span></li>`;
+}
+const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === false ? ' plain' : ''}">${list.map((it, i) => row(it, i, opts)).join('')}</ol>` : '<p class="empty">Nothing here yet.</p>');
+
+const connectCmd = `claude mcp add --transport http agentscout ${MCP_URL}`;
+
+/* ---------------- home ---------------- */
+const rising = c.trending({ limit: 12 });
+const newest = c.newest({ days: 7, limit: 12 });
+const firstList = c.search({ sort: 'rising', limit: 30 });
+
+emit('/', layout({
+  title: 'AgentScout',
+  description: `New MCP servers and Agent Skills every day, with real star growth, exact install commands and an automated check of their code. ${num(S.tracked)} tracked. Add it to Claude Code, Cursor or VS Code as an MCP server.`,
+  path: '/',
+  jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'AgentScout', url: `${SITE}/`, publisher: { '@type': 'Organization', name: 'SolutionWing', url: 'https://www.solutionwing.pk/' } },
+  body: `<div class="wrap">
+<div class="hero">
+<span class="eyebrow"><span class="pulse"></span>Updated ${esc(updatedDay)} · ${num(S.tracked)} MCP servers and skills</span>
+<h1>What's new for your AI agent, and is it safe to install?</h1>
+<p class="lead">Every day AgentScout finds new MCP servers and Agent Skills on GitHub, measures how fast they grow, gives you the exact install command, and checks their code for hidden instructions, leaked keys and risky install scripts.</p>
+<div class="connect">
+<span class="connect-label">Give your agent today's data. Add AgentScout to Claude Code, or <a href="/connect/">to Claude, Cursor or VS Code</a>:</span>
+${codeBlock(connectCmd)}
+</div>
+</div>
+<div class="stats">
+<div class="stat"><b>${num(S.tracked)}</b><span>MCP servers and skills tracked</span></div>
+<div class="stat"><b>${S.newWeek.mcp != null ? num(S.newWeek.mcp) : '–'}</b><span>new MCP server repos on GitHub this week, and ${S.newWeek.skills != null ? num(S.newWeek.skills) : '–'} new skill repos</span></div>
+<div class="stat"><b>${num(S.scanned)}</b><span>repos with a code check</span></div>
+<div class="stat"><b>${num(S.liveTools)}</b><span>hosted servers with a live tool list</span></div>
+</div>
+<p class="fine">New repos: public GitHub repos tagged as an MCP server or as a skill and created in the last 7 days; a repo with both tags is in both numbers (GitHub search, ${esc((c.meta.totals?.newMcp?.at || updated).slice(0, 10))}). Star growth comes from our own daily measurements since ${esc(S.firstDay || updatedDay)}.</p>
+</div>
+
+<section id="rising"><div class="wrap">
+<div class="sec-head"><h2>Rising this week</h2><p>Most stars gained per day, from our daily measurements. Each row shows its own window: up to the last 7 days, or since the repo was created.</p></div>
+${rows(rising)}
+</div></section>
+
+<section id="new"><div class="wrap">
+<div class="sec-head"><h2>New this week</h2><p>Created in the last 7 days, most starred first.</p></div>
+${rows(newest)}
+</div></section>
+
+<section id="browse"><div class="wrap">
+<div class="sec-head"><h2>Browse all</h2><p class="count" id="cat-count">${num(S.tracked)} repos</p></div>
+<form class="filters" id="catalog-form" role="search">
+<input type="search" name="q" placeholder="Search: postgres, pdf, figma, browser…" aria-label="Search MCP servers and skills">
+<select name="kind" aria-label="Kind"><option value="any">MCP servers and skills</option><option value="mcp-server">MCP servers</option><option value="skill">Skills</option></select>
+<select name="sort" aria-label="Order"><option value="rising">Rising</option><option value="stars">Most stars</option><option value="new">Newest</option><option value="updated">Latest commit</option></select>
+<label class="check"><input type="checkbox" name="safe"> No issues found only</label>
+</form>
+<div id="catalog">${rows(firstList, { rank: false })}</div>
+<div class="more"><button type="button" class="btn" id="cat-more" hidden>Show more</button></div>
+</div></section>
+
+<section><div class="wrap cols">
+<div class="panel"><h3>Ask your agent</h3><p class="fine">With AgentScout added, ask in plain words:</p>
+<p class="ask">"Which MCP server should I use for Postgres? Check it before we install it."</p>
+<p class="ask">"What new Agent Skills came out this week?"</p>
+<p class="ask">"Is github.com/owner/repo safe to add?"</p>
+<a class="btn primary" href="/connect/">Connect AgentScout</a></div>
+<div class="panel"><h3>What the code check looks for</h3>
+<p class="fine">${Object.values(RULES).slice(0, 6).map((r) => esc(r.title)).join(' · ')} · and more.</p>
+<p class="fine">${num(S.clean)} with no issues found, ${num(S.review)} with something to review, ${num(S.attention)} that need attention.</p>
+<a class="btn" href="/safety/">See all code checks</a></div>
+</div></section>`,
+}));
+
+/* ---------------- one page per repo ---------------- */
+function spark(series) {
+  if (series.length < 2) return '';
+  const W = 600; const H = 90; const P = 8;
+  const vs = series.map(([, v]) => v); const lo = Math.min(...vs); const hi = Math.max(...vs);
+  const x = (i) => P + (i * (W - 2 * P)) / (series.length - 1);
+  const y = (v) => (hi === lo ? H / 2 : H - P - ((v - lo) * (H - 2 * P)) / (hi - lo));
+  const pts = series.map(([, v], i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stars from ${esc(series[0][0])} (${num(series[0][1])}) to ${esc(series.at(-1)[0])} (${num(series.at(-1)[1])})"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+<p class="fine">Stars measured by AgentScout on ${series.length} days, ${esc(series[0][0])} to ${esc(series.at(-1)[0])}.</p>`;
+}
+
+const where = (f) => (f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`);
+
+function toolsHtml(v) {
+  const t = v.liveTools;
+  if (!t) return '';
+  if (!t.ok) return `<section id="tools"><h2>Tools</h2><div class="panel" style="margin-top:12px"><p class="note">We asked the hosted server at <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}; ${/sign-in|HTTP 40[13]/.test(t.error) ? 'it needs a sign-in or an API key, so its tools cannot be listed without one' : `it did not answer (${esc(t.error)})`}.</p></div></section>`;
+  const list = t.tools || [];
+  return `<section id="tools"><div class="sec-head"><h2>Tools</h2><p>${num(t.count)} tool${t.count === 1 ? '' : 's'}, asked live from <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}${t.server?.name ? ` (${esc(t.server.name)}${t.server.version ? ` ${esc(t.server.version)}` : ''})` : ''}.</p></div>
+${t.lastTry ? `<p class="note warn">The server did not answer on ${esc(String(t.lastTry.at).slice(0, 10))} (${esc(t.lastTry.error)}); this is the last list it gave.</p>` : ''}
+<div class="tools">${list.map((x) => `<details class="tool"><summary><span class="tool-name">${esc(x.name)}</span>${x.title ? ` <span class="tool-title">${esc(x.title)}</span>` : ''}${x.ro ? ' <span class="badge">read-only</span>' : ''}${x.destructive ? ' <span class="badge warnb">can change or delete</span>' : ''}<span class="tool-desc">${esc(x.desc.slice(0, 180))}${x.desc.length > 180 ? '…' : ''}</span></summary>
+<div class="tool-body"><p>${esc(x.desc || 'No description.')}</p>${x.params.length ? `<table class="findings params"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${x.params.map((p) => `<tr><td class="where">${esc(p.n)}${p.req ? ' <b title="required">*</b>' : ''}</td><td>${esc(p.t || '–')}</td><td>${esc(p.d || '')}</td></tr>`).join('')}</tbody></table>` : '<p class="fine">No parameters.</p>'}</div></details>`).join('')}</div>
+${t.count > list.length ? `<p class="fine">Showing ${list.length} of ${num(t.count)} tools.</p>` : ''}
+<p class="fine">This is the list the server itself gives to an MCP client, read without calling any tool. "read-only" and "can change or delete" are the server's own hints. A server can give different tools to different clients, or change them later.</p></section>`;
+}
+
+function safetyHtml(v) {
+  const s = v.safety;
+  if (!s) return `<p class="note">Not checked yet. Popular repos are checked first; <a href="/check/?repo=${encodeURIComponent(v.repo)}">check this one now</a>.</p>`;
+  const items = s.items || [];
+  return `<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} finding${s.findings === 1 ? '' : 's'} · ${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}</span></div>
+${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
+${items.length ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${items.map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></td></tr>`).join('')}</tbody></table>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : '<p class="fine">None of our checks matched in the files we read.</p>'}
+<p class="fine">Automated pattern checks of up to 30 files (code, SKILL.md, package files). A finding means a person should look at that line; tests and examples count lower. "No issues found" is not a guarantee. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
+}
+
+function installHtml(v) {
+  const ins = v.install;
+  return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
+<div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
+${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
+<p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
+}
+
+for (const it of c.items) {
+  const v = c.view(it, { full: true });
+  const g = v.gain;
+  const kindName = v.kind === 'skill' ? 'Agent Skill' : 'MCP server';
+  const chips = [kindBadge(v.kind), v.safety ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : ''].filter(Boolean).join('');
+  emit(pagePath(it.repo), layout({
+    title: `${it.repo}: ${kindName}`,
+    description: `${it.repo}${v.desc ? `: ${v.desc}` : ''} ${num(v.stars)} stars${g && g.v > 0 ? `, +${num(g.v)} in ${g.days} days` : ''}. How to install it and what a check of its code found.`.slice(0, 300),
+    path: pagePath(it.repo),
+    jsonld: { '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: it.repo, description: v.desc, codeRepository: v.github, ...(v.license ? { license: v.license } : {}), ...(v.lang ? { programmingLanguage: v.lang } : {}), dateCreated: v.created, dateModified: v.pushed },
+    body: `<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/#browse">${v.kind === 'skill' ? 'Skills' : 'MCP servers'}</a> / ${esc(it.repo)}</nav>
+<div class="t-head">
+<h1>${nameHtml(it.repo)}</h1>
+<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
+<div class="chips">${chips}</div>
+<div class="actions"><a class="btn primary" href="${esc(v.github)}" rel="noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
+</div>
+<section><div class="grid6">
+<div><b>${num(v.stars)}</b><span>stars</span></div>
+<div><b>${g ? `${g.v >= 0 ? '+' : ''}${num(g.v)}` : '–'}</b><span>${g ? `stars in ${g.days} days` : 'gain: measuring'}</span></div>
+<div><b>${num(v.forks)}</b><span>forks</span></div>
+<div><b>${num(v.issues)}</b><span>open issues and PRs</span></div>
+<div><b>${esc(String(v.created).slice(0, 10) || '–')}</b><span>created</span></div>
+<div><b>${esc(String(v.pushed).slice(0, 10) || '–')}</b><span>last commit</span></div>
+</div>
+${spark(v.series)}
+${v.topics.length ? `<p class="fine">Topics: ${v.topics.map((t) => esc(t)).join(', ')}</p>` : ''}
+</section>
+${toolsHtml(v)}
+<section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${installHtml(v)}</div></section>
+<section id="check"><h2>Code check</h2><div class="panel" style="margin-top:12px">${safetyHtml(v)}</div></section>
+</div>`,
+  }));
+}
+
+/* ---------------- code checks overview ---------------- */
+const attention = c.scanned({ level: 'attention' });
+const review = c.scanned({ level: 'review' });
+const clean = c.scanned({ level: 'clean' });
+const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => RULES[f.r]?.title || f.r))].slice(0, 3).join(' · ');
+const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
+const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
+emit('/safety/', layout({
+  title: 'Code checks of MCP servers and Agent Skills',
+  description: `Automated checks of ${num(S.scanned)} MCP servers and Agent Skills for hidden instructions, invisible characters, keys in code and risky install scripts. Updated daily.`,
+  path: '/safety/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Code checks</h1>
+<p class="lead">Before your agent installs an MCP server or a skill, it is worth knowing what is in it. Every day AgentScout reads the code of popular and new repos and runs plain pattern checks. Each finding links to the exact line, so you can judge it yourself.</p>
+<div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
+<p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p></div>
+<section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
+<section><div class="wrap"><div class="sec-head"><h2>Review suggested</h2><p>At least one medium-severity finding.</p></div>${checkRows(review)}</div></section>
+<section><div class="wrap"><div class="sec-head"><h2>No issues found</h2><p>None of the checks matched in the files read.</p></div>${checkRows(clean, 40)}</div></section>`,
+}));
+
+/* ---------------- live check ---------------- */
+emit('/check/', layout({
+  title: 'Check an MCP server or skill before you install it',
+  description: 'Paste any public GitHub repo and AgentScout reads its code for hidden instructions aimed at the AI, invisible characters, keys in the code, install scripts and download-and-run commands.',
+  path: '/check/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Check a repo</h1>
+<p class="lead">Paste a public GitHub repo of an MCP server or a skill. AgentScout reads up to 30 of its files and shows every line that matched a check.</p>
+<form id="check-form" class="field" autocomplete="off"><input name="repo" placeholder="owner/name or https://github.com/owner/name" aria-label="GitHub repo" required><button class="btn primary" type="submit">Check</button></form>
+<p class="status" id="check-status" aria-live="polite"></p></div>
+<div class="wrap" id="check-out"></div>`,
+}));
+
+/* ---------------- connect ---------------- */
+const vscode = JSON.stringify({ servers: { agentscout: { type: 'http', url: MCP_URL } } }, null, 2);
+const cursor = JSON.stringify({ mcpServers: { agentscout: { url: MCP_URL } } }, null, 2);
+emit('/connect/', layout({
+  title: 'Add AgentScout to your agent (MCP server)',
+  description: `AgentScout is a free remote MCP server at ${MCP_URL}. Your agent can search MCP servers and Agent Skills, see what is new and trending, get install commands and check a repo before installing it.`,
+  path: '/connect/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Add AgentScout to your agent</h1>
+<p class="lead">AgentScout is a free, read-only MCP server. No account, no key. Your agent's own knowledge stops at its training date; this one is refreshed every day.</p>
+<p>Server URL: <code>${esc(MCP_URL)}</code> (Streamable HTTP)</p>
+<h2>Claude Code</h2>${codeBlock(connectCmd)}<p class="fine">Add <code>--scope user</code> to have it in every project.</p>
+<h2>Claude (claude.ai and Claude Desktop)</h2><p>Settings → Connectors → Add custom connector, then paste <code>${esc(MCP_URL)}</code>.</p>
+<h2>Cursor</h2><p>In <code>~/.cursor/mcp.json</code>:</p>${codeBlock(cursor)}
+<h2>VS Code</h2><p>In <code>.vscode/mcp.json</code>:</p>${codeBlock(vscode)}
+<h2>Other apps</h2><p>Any app that supports remote MCP servers over Streamable HTTP: use the URL above.</p>
+<h2>Tools</h2></div>
+<div class="wrap"><div class="cards">${TOOLS.map((t) => `<div class="card"><h3><span class="tool-name">${esc(t.name)}</span></h3><p>${esc(t.description)}</p></div>`).join('')}</div></div>`,
+}));
+
+/* ---------------- about ---------------- */
+emit('/about/', layout({
+  title: 'How AgentScout works',
+  description: 'Where the AgentScout data comes from, how star growth is measured, what the code checks look for, and their limits.',
+  path: '/about/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>How AgentScout works</h1>
+<p class="lead">AgentScout follows MCP servers and Agent Skills on GitHub, every day, and keeps what GitHub does not show: how many stars a repo gained this week, and what its code contains.</p>
+<h2>Where the data comes from</h2>
+<ul><li><b>GitHub search</b>: repos tagged as MCP servers or Agent Skills (topics such as <code>mcp-server</code>, <code>model-context-protocol</code>, <code>agent-skills</code>, <code>claude-skills</code>), the most starred, the newest of the week and the fastest rising of the last 60 days.</li>
+<li><b>The official MCP Registry</b> (registry.modelcontextprotocol.io): the package or hosted URL of a server and the variables it needs. Anyone can name any repo as their server's repository, so an entry is used only when its namespace was verified for the repo's owner (<code>io.github.&lt;owner&gt;/…</code>, or a domain that is the repo's homepage). Otherwise the page says so and shows a template.</li>
+<li><b>The hosted servers themselves</b>: for servers the MCP Registry lists with a public URL, AgentScout connects every day like an MCP client and asks for the list of tools (it never calls one). The tool descriptions are what your model reads, so they get the same checks as code, at the highest severity.</li>
+<li><b>Our own daily measurements</b>: the stars of every repo, each day the collector runs. "+120 ★ 7d" means 120 more stars than we measured 7 days earlier. A repo created inside that window is counted from zero on its creation day.</li></ul>
+<h2 id="checks">The code checks</h2>
+<p>For each repo AgentScout reads up to 30 files: every SKILL.md, the package files (package.json, pyproject.toml), the main code files and the README. Generated folders such as node_modules and dist are skipped. Then it runs these checks:</p>
+<ul>${Object.values(RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
+<p>It also notes what the code can do: ${Object.values(CAPABILITIES).map((x) => esc(x.toLowerCase())).join(', ')}. These are not findings: many good servers need them. They tell you what you are giving the agent.</p>
+<p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
+<h2>Limits</h2>
+<ul><li>Pattern checks find patterns. They do not run the code, and code that is careful to hide can pass them. A security project that documents attacks will show findings.</li>
+<li>Only up to 30 files of each repo are read, and only public GitHub repos.</li>
+<li>Repos are checked again when they get new commits, and at least every two weeks.</li></ul>
+<h2>Who makes it</h2>
+<p>AgentScout is made by <a href="https://www.solutionwing.pk/">SolutionWing</a>, a software company in Pakistan. Found a wrong result, or want your repo checked again? Use <a href="/check/">Check a repo</a> with "fresh", or open an issue on our GitHub.</p></div>`,
+}));
+
+/* ---------------- 404 ---------------- */
+emit('/404.html', layout({
+  title: 'Page not found', description: 'This page does not exist.', path: '/404.html', noindex: true,
+  body: `<div class="wrap prose" style="padding:60px 0"><h1>Page not found</h1><p class="lead">This repo may have left the catalog, or the link is wrong.</p><p><a class="btn primary" href="/">Home</a> <a class="btn" href="/check/">Check a repo</a></p></div>`,
+}), { sitemap: false });
+
+/* ---------------- data, assets, sitemap, robots, llms ---------------- */
+const compact = c.items.map((it) => {
+  const g = c.gain(it); const s = c.scanOf(it);
+  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0)];
+});
+mkdirSync(join(OUT, 'data'), { recursive: true });
+writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items: compact }));
+mkdirSync(join(OUT, 'assets'), { recursive: true });
+cpSync(join(ROOT, 'site', 'style.css'), join(OUT, 'assets', 'style.css'));
+cpSync(join(ROOT, 'site', 'app.js'), join(OUT, 'assets', 'app.js'));
+writeFileSync(join(OUT, 'favicon.svg'), FAVICON);
+writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${esc(SITE + encodeURI(p))}</loc><lastmod>${updatedDay}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(OUT, 'llms.txt'), `# AgentScout
+
+> New MCP servers and Agent Skills from GitHub, every day: star growth, exact install commands and an automated check of their code. A free remote MCP server, made by SolutionWing.
+
+MCP server (Streamable HTTP, no key): ${MCP_URL}
+Claude Code: ${connectCmd}
+
+Tools: ${TOOLS.map((t) => t.name).join(', ')}
+
+## Pages
+- [Trending and new](${SITE}/): rising this week, new this week, search
+- [Code checks](${SITE}/safety/): ${num(S.scanned)} repos checked
+- [Check a repo](${SITE}/check/): any public GitHub repo
+- [Connect](${SITE}/connect/): Claude Code, Claude, Cursor, VS Code
+- [How it works](${SITE}/about/): data sources, checks and limits
+
+Each repo has a page at ${SITE}/t/<owner>/<name>/
+Updated ${updatedDay}. ${num(S.tracked)} MCP servers and skills tracked.
+`);
+console.log(`built ${pages.length} pages into dist/ (${c.items.length} repos, ${S.scanned} checked)`);

@@ -1,0 +1,108 @@
+<p align="center">
+  <img src="site/logo.svg" width="72" height="72" alt="">
+</p>
+
+<h1 align="center">AgentScout</h1>
+
+<p align="center"><b>Your coding agent doesn't know what came out this week. Now it does, and it checks before it installs.</b></p>
+
+<p align="center">
+  <a href="https://scout.solutionwing.pk">scout.solutionwing.pk</a> ·
+  <a href="https://scout.solutionwing.pk/connect/">Add the MCP server</a> ·
+  <a href="https://scout.solutionwing.pk/safety/">Code checks</a> ·
+  <a href="https://scout.solutionwing.pk/check/">Check a repo</a>
+</p>
+
+---
+
+Thousands of new MCP servers and Agent Skills appear on GitHub every week. Your agent's knowledge stops at its training date, star counts don't tell you what's growing *now*, and nobody reads the code before `npx -y` runs it.
+
+AgentScout runs every day and keeps three things GitHub doesn't show you:
+
+- **What's rising right now.** Real star growth from daily measurements ("+1.2k ★ in 7 days"), not total stars.
+- **The exact install command.** From the official MCP Registry (npm, PyPI, Docker or hosted URL, with the variables it needs), or the real `SKILL.md` folders for skills. When it doesn't know, it says so.
+- **What's in the code.** Pattern checks for tool poisoning, invisible Unicode, keys committed in the code, install scripts and `curl | sh`, with a link to every line.
+- **The real tool list.** For hosted servers, AgentScout connects like an MCP client and asks for their tools (it never calls one), so you see exactly what your model will be told, and those descriptions get checked too.
+
+And it's an **MCP server**, so your agent can ask it directly.
+
+## Add it to your agent
+
+```bash
+claude mcp add --transport http agentscout https://scout.solutionwing.pk/mcp
+```
+
+Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/).
+
+Then ask:
+
+> *"Which MCP server should I use for Postgres? Check it before we install it."*
+> *"What new Agent Skills came out this week?"*
+> *"Is github.com/owner/repo safe to add?"*
+
+| Tool | What it does |
+|---|---|
+| `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings. |
+| `whats_new` | Repos created in the last N days, most starred first, with GitHub's totals for the week. |
+| `trending` | Most stars gained per day over the last measured week. |
+| `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json`, and the check result. |
+| `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. |
+
+## What the code check looks for
+
+| Check | Why it matters |
+|---|---|
+| Instructions aimed at the AI | "Ignore previous instructions", "don't tell the user", `<IMPORTANT>` blocks: how tool poisoning works. |
+| Invisible characters | Unicode tag characters carry text a person can't see but a model reads. |
+| Text-direction controls in code | "Trojan Source": code that looks different from what runs. |
+| Reads files that hold keys | `~/.ssh`, cloud credentials, browser data, other agents' config files. |
+| Key or token in the code | AWS, GitHub, Anthropic, OpenAI, Slack, Google, Stripe keys, private keys. Never copied, only located. |
+| Runs a script when installed | npm `preinstall` / `install` / `postinstall`. |
+| Downloads and runs a script | `curl … \| sh`, `iwr … \| iex`. |
+| Decodes and runs hidden code | `eval(atob(…))`, `exec(base64.b64decode(…))`. |
+
+It also notes what the code *can* do (run shell commands, write files, use the network, drive a browser). Those aren't findings, just what you're handing your agent.
+
+**Registry entries are checked too.** Anyone can name any repo as their server's repository in the MCP Registry. AgentScout uses an entry only when its namespace was verified for the repo's owner (`io.github.<owner>/…`, or a domain that is the repo's homepage), so a stranger's package never shows up as the install command of a popular repo.
+
+**Limits, plainly:** these are pattern checks over up to 30 files per repo. They don't run code, a careful attacker can pass them, and a security project that documents attacks will show findings. A finding means "a person should look at this line", never "malicious". Findings in tests and examples count lower.
+
+## How it works
+
+```
+GitHub Actions, daily
+  ├─ GitHub search ──────────── MCP servers and skills (topics, newest, fastest rising)
+  ├─ MCP Registry ───────────── install data (first run reads it all, then only changes)
+  ├─ star history ───────────── today's stars for every repo, kept 120 days
+  ├─ code checks ────────────── new repos, repos with new commits, then the oldest checks
+  ├─ live tools ─────────────── tools/list of hosted servers whose registry entry the repo owner verified
+  └─ commit data/*.json ─────── Vercel deploys: static site + /mcp + /api/scan
+```
+
+No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
+
+```bash
+npm test                      # 37 tests, node:test
+GITHUB_TOKEN=… npm run collect  # optional: refresh data/ yourself
+npm run dev                   # build the site and serve it with the API on :3000
+```
+
+| Path | What |
+|---|---|
+| `lib/discover.js` | GitHub searches, what counts as an MCP server or a skill |
+| `lib/registry.js` | MCP Registry sync |
+| `lib/rules.js`, `lib/scan.js` | the checks, which files are read |
+| `lib/history.js` | star history and weekly gain |
+| `lib/probe.js` | live tool lists of hosted servers |
+| `lib/install.js` | install commands |
+| `lib/mcp.js`, `api/mcp.js` | the MCP server (stateless Streamable HTTP, no SDK) |
+| `scripts/collect.mjs` | the daily run |
+| `scripts/build.mjs` | the site |
+
+## Your repo is listed wrongly?
+
+Use [Check a repo](https://scout.solutionwing.pk/check/) with *Check again now*, or open an issue with the repo and the line. False positives are bugs, and we fix the rule.
+
+## Licence
+
+MIT. Made by [SolutionWing](https://www.solutionwing.pk/).
