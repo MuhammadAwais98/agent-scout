@@ -70,7 +70,7 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
-<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
 </body>
@@ -293,6 +293,25 @@ emit('/connect/', layout({
 }));
 
 /* ---------------- about ---------------- */
+emit('/privacy/', layout({
+  title: 'Privacy',
+  description: 'What AgentScout does with the requests it receives: no accounts, no cookies, no analytics, nothing stored about you.',
+  path: '/privacy/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Privacy</h1>
+<p class="lead">AgentScout has no accounts, no cookies and no analytics. It does not ask who you are, and it keeps nothing about you.</p>
+<h2>The MCP server and the API</h2>
+<p>A request to <code>${esc(MCP_URL)}</code> or <code>/api/scan</code> is answered from public data and then forgotten: AgentScout does not write requests, tool arguments or IP addresses to any log or database. It needs no key, so there is no credential to keep.</p>
+<p>When you check a repo that is not in the catalog, AgentScout reads that public repo from GitHub. The result is kept in memory for up to 6 hours so the same repo is not read twice, and is gone when the server restarts. It holds only the repo's public data, never anything about who asked.</p>
+<h2>Hosting</h2>
+<p>The site and the server run on <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which, like any host, sees the IP address of each request and may keep short-lived technical logs to run its service. AgentScout does not read them for anything but fixing errors.</p>
+<h2>The data on this site</h2>
+<p>Everything AgentScout shows comes from public GitHub repos and the public MCP Registry. A secret found in a repo is never copied: only its file and line are shown. To have a repo removed or a finding corrected, <a href="https://github.com/MuhammadAwais98/agent-scout/issues">open an issue</a>.</p>
+<h2>Contact</h2>
+<p>AgentScout is run by <a href="https://www.solutionwing.pk/">SolutionWing</a>. Questions: <a href="https://github.com/MuhammadAwais98/agent-scout/issues">GitHub issues</a>.</p>
+<p class="fine">Last updated 2026-12-24.</p>
+</div>`,
+}));
+
 emit('/about/', layout({
   title: 'How AgentScout works',
   description: 'Where the AgentScout data comes from, how star growth is measured, what the code checks look for, and their limits.',
