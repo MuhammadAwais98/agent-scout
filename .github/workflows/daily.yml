@@ -29,8 +29,10 @@ jobs:
       - name: Docker image answers over stdio
         run: |
           docker build -q -t agentscout .
-          printf '%s
-' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'             | docker run -i --rm agentscout | tee /dev/stderr | grep -q '"search_tools"'
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          list='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+          printf '%s\n%s\n' "$init" "$list" | docker run -i --rm agentscout | tee answers.txt
+          grep -q '"serverInfo"' answers.txt && grep -q '"search_tools"' answers.txt
 
   collect:
     needs: test
