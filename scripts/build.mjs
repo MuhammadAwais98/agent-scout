@@ -16,7 +16,7 @@ const data = loadData(join(ROOT, 'data'));
 const c = makeCatalog(data);
 const S = c.stats();
 const MCP_URL = `${SITE}/mcp`;
-const GLAMA = 'https://glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout';
+const GLAMA = 'https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout';
 const REGISTRY_NAME = 'io.github.MuhammadAwais98/agentscout';
 const REGISTRY_URL = `https://registry.modelcontextprotocol.io/v0.1/servers?search=${REGISTRY_NAME}`;
 const updated = c.meta.updated || new Date().toISOString();
@@ -334,7 +334,7 @@ mkdirSync(join(OUT, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'site', 'style.css'), join(OUT, 'assets', 'style.css'));
 cpSync(join(ROOT, 'site', 'app.js'), join(OUT, 'assets', 'app.js'));
 cpSync(join(ROOT, 'site', 'logo.svg'), join(OUT, 'assets', 'logo.svg'));
-// Glama ownership claim for the connector at /mcp (a public token, not a secret): glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout
+// Glama ownership claim for the connector at /mcp (a public token, not a secret): glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout
 mkdirSync(join(OUT, 'mcp', '.well-known'), { recursive: true });
 cpSync(join(ROOT, 'site', 'glama.json'), join(OUT, 'mcp', '.well-known', 'glama.json'));
 writeFileSync(join(OUT, 'favicon.svg'), FAVICON);

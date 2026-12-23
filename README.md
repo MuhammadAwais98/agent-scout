@@ -7,7 +7,7 @@
 <p align="center"><b>Your coding agent doesn't know what came out this week. Now it does, and it checks before it installs.</b></p>
 
 <p align="center">
-  <a href="https://glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout"><img src="https://glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout/badges/score.svg" alt="AgentScout MCP connector on Glama" width="110" height="20"></a>
+  <a href="https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout"><img src="https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout/badges/score.svg" alt="AgentScout MCP connector on Glama" width="110" height="20"></a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ And it's an **MCP server**, so your agent can ask it directly.
 claude mcp add --transport http agentscout https://scout.solutionwing.pk/mcp
 ```
 
-Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/). Also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.MuhammadAwais98/agentscout) as `io.github.MuhammadAwais98/agentscout`, and on [Glama](https://glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout), where you can browse its tools and score.
+Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/). Also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.MuhammadAwais98/agentscout) as `io.github.MuhammadAwais98/agentscout`, and on [Glama](https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout), where you can browse its tools and score.
 
 <details>
 <summary>Run it yourself (stdio or Docker)</summary>
