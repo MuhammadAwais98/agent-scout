@@ -16,6 +16,9 @@ const data = loadData(join(ROOT, 'data'));
 const c = makeCatalog(data);
 const S = c.stats();
 const MCP_URL = `${SITE}/mcp`;
+const GLAMA = 'https://glama.ai/mcp/connectors/pk.solutionwing.scout/agent-scout';
+const REGISTRY_NAME = 'io.github.MuhammadAwais98/agentscout';
+const REGISTRY_URL = `https://registry.modelcontextprotocol.io/v0.1/servers?search=${REGISTRY_NAME}`;
 const updated = c.meta.updated || new Date().toISOString();
 const updatedDay = updated.slice(0, 10);
 const VERSION = Date.parse(c.meta.ran || updated).toString(36); // cache-busting for the css and js
@@ -67,7 +70,7 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
-<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a></nav>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
 </body>
@@ -279,6 +282,7 @@ emit('/connect/', layout({
   body: `<div class="wrap prose" style="padding-top:40px"><h1>Add AgentScout to your agent</h1>
 <p class="lead">AgentScout is a free, read-only MCP server. No account, no key. Your agent's own knowledge stops at its training date; this one is refreshed every day.</p>
 <p>Server URL: <code>${esc(MCP_URL)}</code> (Streamable HTTP)</p>
+<p class="listed"><a href="${GLAMA}"><img src="${GLAMA}/badges/score.svg" alt="AgentScout MCP connector on Glama" width="110" height="20"></a> Listed on <a href="${GLAMA}">Glama</a>, where you can see its tools and score, and in the <a href="${REGISTRY_URL}">official MCP Registry</a> as <code>${REGISTRY_NAME}</code>.</p>
 <h2>Claude Code</h2>${codeBlock(connectCmd)}<p class="fine">Add <code>--scope user</code> to have it in every project.</p>
 <h2>Claude (claude.ai and Claude Desktop)</h2><p>Settings → Connectors → Add custom connector, then paste <code>${esc(MCP_URL)}</code>.</p>
 <h2>Cursor</h2><p>In <code>~/.cursor/mcp.json</code>:</p>${codeBlock(cursor)}

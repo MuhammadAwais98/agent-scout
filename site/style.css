@@ -208,3 +208,5 @@ h1 { max-width: 21ch; }
 html, body { overflow-x: hidden; }
 p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .t-desc { overflow-wrap: anywhere; }
+.listed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.listed img { display: block; }
