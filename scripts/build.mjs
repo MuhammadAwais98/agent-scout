@@ -329,6 +329,7 @@ writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'site', 'style.css'), join(OUT, 'assets', 'style.css'));
 cpSync(join(ROOT, 'site', 'app.js'), join(OUT, 'assets', 'app.js'));
+cpSync(join(ROOT, 'site', 'logo.svg'), join(OUT, 'assets', 'logo.svg'));
 writeFileSync(join(OUT, 'favicon.svg'), FAVICON);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${esc(SITE + encodeURI(p))}</loc><lastmod>${updatedDay}</lastmod></url>`).join('\n')}\n</urlset>\n`);

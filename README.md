@@ -32,7 +32,7 @@ And it's an **MCP server**, so your agent can ask it directly.
 claude mcp add --transport http agentscout https://scout.solutionwing.pk/mcp
 ```
 
-Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/).
+Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/). Also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.MuhammadAwais98/agentscout) as `io.github.MuhammadAwais98/agentscout`.
 
 Then ask:
 
