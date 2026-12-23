@@ -60,7 +60,7 @@ a:hover { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 h1 { font-size: clamp(32px, 5.2vw, 54px); line-height: 1.06; letter-spacing: -0.03em; margin: 18px 0 16px; max-width: 18ch; }
 .lead { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); max-width: 62ch; margin: 0 0 26px; }
-.connect { display: grid; gap: 10px; max-width: 760px; }
+.connect { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 760px; }
 .connect-label { font-size: 14px; color: var(--ink-2); }
 .connect-label a { color: var(--accent); }
 
@@ -147,7 +147,7 @@ h3 { font-size: 18px; margin: 0 0 8px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .steps { display: grid; gap: 16px; }
 .step-label { font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 0 0 6px; }
-.note { font-size: 14px; color: var(--ink-2); background: var(--info-bg); padding: 10px 12px; border-radius: 8px; margin: 0 0 14px; }
+.note { font-size: 14px; color: var(--ink-2); background: var(--info-bg); padding: 10px 12px; border-radius: 8px; margin: 0 0 14px; overflow-wrap: anywhere; }
 .note.warn { background: var(--warn-bg); color: var(--warn); }
 .verdict { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .verdict .lvl { font-size: 15px; padding: 6px 14px; }
@@ -204,7 +204,7 @@ h1 { max-width: 21ch; }
 .prose h1 { max-width: 24ch; }
 /* long code lines scroll inside their box instead of widening the page */
 .steps { grid-template-columns: minmax(0, 1fr); }
-.codewrap, .panel, .row-main, .connect, .tools, .tool, .cards > * { min-width: 0; max-width: 100%; }
+.codeblock, .codewrap, .panel, .row-main, .connect, .tools, .tool, .cards > * { min-width: 0; max-width: 100%; }
 html, body { overflow-x: hidden; }
 p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .t-desc { overflow-wrap: anywhere; }

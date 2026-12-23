@@ -76,7 +76,7 @@ ${body}
 }
 
 const codeBlock = (code, { tpl = false, label = '' } = {}) =>
-  `<div>${label ? `<p class="step-label">${esc(label)}</p>` : ''}<div class="codewrap"><pre class="code${tpl ? ' tpl' : ''}"><code>${esc(code)}</code></pre><button type="button" class="copy" data-copy>Copy</button></div></div>`;
+  `<div class="codeblock">${label ? `<p class="step-label">${esc(label)}</p>` : ''}<div class="codewrap"><pre class="code${tpl ? ' tpl' : ''}"><code>${esc(code)}</code></pre><button type="button" class="copy" data-copy>Copy</button></div></div>`;
 
 const kindBadge = (k) => (k === 'skill' ? '<span class="badge skill">Skill</span>' : k === 'mcp-server' ? '<span class="badge mcp">MCP</span>' : '<span class="badge">Repo</span>');
 const lvlBadge = (s) => (s ? `<span class="lvl lvl-${s.level}">${esc(LEVELS[s.level])}</span>` : '<span class="lvl lvl-none">Not checked yet</span>');
