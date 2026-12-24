@@ -1,40 +1,40 @@
 {
   "v": 1,
-  "updated": "2026-12-23T20:25:32.663Z",
-  "ran": "2026-12-23T20:25:32.663Z",
+  "updated": "2026-12-24T06:30:19.113Z",
+  "ran": "2026-12-24T06:30:19.113Z",
   "totals": {
     "newMcp": {
-      "v": 4052,
-      "at": "2026-12-23T20:26:15.844Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-16"
+      "v": 3659,
+      "at": "2026-12-24T06:30:59.211Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-17"
     },
     "newSkills": {
-      "v": 5996,
-      "at": "2026-12-23T20:26:25.035Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-16"
+      "v": 4508,
+      "at": "2026-12-24T06:31:08.304Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-17"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-23T20:26:52.858Z",
-    "startedAt": "2026-12-23T20:26:52.858Z",
-    "servers": 45143,
-    "pages": 3
+    "syncedAt": "2026-12-24T06:31:34.892Z",
+    "startedAt": "2026-12-24T06:31:34.892Z",
+    "servers": 45276,
+    "pages": 14
   },
   "counts": {
-    "items": 1445,
-    "scans": 923,
-    "inRegistry": 198,
+    "items": 1548,
+    "scans": 1143,
+    "inRegistry": 217,
     "untrustedRegistry": 10,
-    "liveTools": 24,
-    "historyDays": 2
+    "liveTools": 28,
+    "historyDays": 3
   },
   "run": {
-    "seconds": 154,
+    "seconds": 145,
     "searches": "17/17",
     "apiCalls": 237,
-    "filesRead": 5823,
+    "filesRead": 5408,
     "checks": 220,
     "limited": {
       "core": false,
