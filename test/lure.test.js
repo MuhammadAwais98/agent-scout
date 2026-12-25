@@ -20,6 +20,20 @@ test('the "Windows 10/11 reference page" README is a download lure', () => {
   assert.equal(lureIn(readme)[0]?.s, 'high');
 });
 
+test('the "on Windows 10/11" title with a page button at the top is a download lure', () => {
+  const readme = '<h1 align="center">Chatdev - Multi-Agent App Framework on Windows 10/11</h1>
+
+<p align="center"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-blue"></p>
+
+<p align="center">
+  <a href="https://someone.github.io/chatdev/">
+    <img src="./assets/Click-light.svg">
+  </a>
+</p>
+';
+  assert.equal(lureIn(readme)[0]?.s, 'high');
+});
+
 test('ordinary READMEs are not download lures', () => {
   assert.deepEqual(lureIn('# Tool\n\nDocs: https://owner.github.io/tool/\nForm: https://bit.ly/feedback-form\nData: https://www.dropbox.com/s/x/data.csv\n'), []);
   assert.deepEqual(lureIn('## Download for Windows\n\nGet it from [Releases](https://github.com/owner/tool/releases/latest).\n'), []);
