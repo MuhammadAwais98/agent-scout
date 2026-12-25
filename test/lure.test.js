@@ -21,7 +21,7 @@ test('the "Windows 10/11 reference page" README is a download lure', () => {
 });
 
 test('the "on Windows 10/11" title with a page button at the top is a download lure', () => {
-  const readme = '<h1 align="center">Chatdev - Multi-Agent App Framework on Windows 10/11</h1>
+  const readme = `<h1 align="center">Chatdev - Multi-Agent App Framework on Windows 10/11</h1>
 
 <p align="center"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-blue"></p>
 
@@ -30,7 +30,7 @@ test('the "on Windows 10/11" title with a page button at the top is a download l
     <img src="./assets/Click-light.svg">
   </a>
 </p>
-';
+`;
   assert.equal(lureIn(readme)[0]?.s, 'high');
 });
 
