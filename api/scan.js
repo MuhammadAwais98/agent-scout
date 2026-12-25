@@ -21,5 +21,6 @@ export default async function handler(req, res) {
   const out = await ctx.liveScan(repo);
   if (out.error) return send(res, 502, { error: out.error }, { 'Cache-Control': 'no-store' });
   const one = makeCatalog({ ...ctx.data, items: [out.item], scans: { [out.item.repo.toLowerCase()]: out.scan } });
-  return send(res, 200, { from: 'live', inCatalog: !!it, ...one.view(out.item, { full: true }) }, { 'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400' });
+  const lure = ctx.catalog.lureFor(out.item, out.scan);
+  return send(res, 200, { from: 'live', inCatalog: !!it, ...one.view(out.item, { full: true }), ...(lure ? { lure } : {}) }, { 'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400' });
 }

@@ -44,7 +44,7 @@
       const words = String(f.get('q') || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
       const kind = f.get('kind'); const sort = f.get('sort'); const safe = f.get('safe') === 'on';
       const rate = (x) => (x[4] > 0 ? x[4] / x[5] : 0);
-      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && !(x[9] & 2) && (words.length || !(x[9] & 1))
+      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && !(x[9] & 6) && (words.length || !(x[9] & 1))
         && words.every((w) => `${x[0]} ${x[2]}`.toLowerCase().includes(w)));
       const by = {
         rising: (a, b) => rate(b) - rate(a) || b[3] - a[3],
@@ -82,7 +82,9 @@
         const s = d.safety;
         status.textContent = d.from === 'daily' ? `From today's daily check (${String(s.scanned).slice(0, 10)}).` : 'Checked just now.';
         const rows = (s.items || []).map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`)}</a></td></tr>`).join('');
-        out.innerHTML = `<section><div class="panel"><h2 style="margin-bottom:6px"><a href="${esc(d.github)}" rel="noopener">${esc(d.repo)}</a></h2><p class="fine">${esc(d.desc || '')}</p>
+        const l = d.lure;
+        const lure = l ? `<div class="alert" role="alert"><p class="alert-title">⚠ ${esc(l.verdict)}</p><p>${esc(l.advice)}</p><ul>${l.signs.map((x) => `<li><b>${esc(x.sign)}.</b> ${esc(x.why)}</li>`).join('')}</ul><p class="fine">Part of: ${esc(l.campaign)}. Signs, not proof. <a href="/fakes/">All fake repos we found</a></p></div>` : '';
+        out.innerHTML = `<section><div class="panel"><h2 style="margin-bottom:6px"><a href="${esc(d.github)}" rel="nofollow noopener">${esc(d.repo)}</a></h2>${lure}<p class="fine">${esc(d.desc || '')}</p>
 <div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} findings · ${num(s.filesRead)} files read${s.checked?.commit ? ` · commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''} · ★ ${num(d.stars)}</span></div>
 ${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
 ${rows ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="fine">None of our checks matched in the files we read.</p>'}

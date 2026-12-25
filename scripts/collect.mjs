@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { discover } from '../lib/discover.js';
 import { makeGitHub } from '../lib/github.js';
 import { addDay } from '../lib/history.js';
+import { findLures } from '../lib/lure.js';
 import { probe } from '../lib/probe.js';
 import { syncRegistry, trusted } from '../lib/registry.js';
 import { SCAN_VERSION, scanRepo } from '../lib/scan.js';
@@ -90,19 +91,22 @@ const history = measured.length ? addDay(prevHistory, today, measured) : prevHis
 
 // ---- 4. code checks
 const scans = { ...prevScans };
+// repos with any sign of a fake look-alike are checked first, so the README check reaches them soon
+const suspect = findLures([...items.values()], (it) => scans[it.repo.toLowerCase()], { any: true });
 const need = (it) => {
   const s = scans[it.repo.toLowerCase()];
+  if (suspect.has(it.repo.toLowerCase()) && (!s || s.v !== SCAN_VERSION || s.pushed !== it.pushed)) return -1;
   if (!s || s.v !== SCAN_VERSION) return 0; // never checked (or checked by older rules)
   if (s.pushed !== it.pushed) return 1; // new commits
   if (Date.parse(now) - Date.parse(s.at) > 14 * DAY) return 2; // old check
   return 9;
 };
 const queue = [...items.values()]
-  .filter((it) => !it.archived && !it.list && (it.stars >= 10 || Date.parse(now) - Date.parse(it.created) < 7 * DAY))
+  .filter((it) => suspect.has(it.repo.toLowerCase()) || (!it.archived && !it.list && (it.stars >= 10 || Date.parse(now) - Date.parse(it.created) < 7 * DAY)))
   .map((it) => [need(it), it]).filter(([p]) => p < 9)
   .sort((a, b) => a[0] - b[0] || b[1].stars - a[1].stars)
   .slice(0, MAX_SCANS).map(([, it]) => it);
-log(`checks: ${queue.length} to run`);
+log(`checks: ${queue.length} to run (${suspect.size} with a sign of a fake repo)`);
 let done = 0;
 await pool(queue, 4, async (it) => {
   const s = await scanRepo(gh, it);

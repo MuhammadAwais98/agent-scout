@@ -210,3 +210,10 @@ p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .t-desc { overflow-wrap: anywhere; }
 .listed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .listed img { display: block; }
+
+/* fake look-alike repos */
+.alert { margin: 16px 0; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent); border-radius: 12px; background: var(--bad-bg); color: var(--ink); overflow-wrap: anywhere; }
+.alert p { margin: 0 0 8px; } .alert ul { margin: 8px 0; padding-left: 20px; } .alert li { margin: 4px 0; }
+.alert-title { color: var(--bad); font-weight: 700; font-size: 1.05em; }
+.alert-line { border-left: 3px solid var(--bad); }
+.badge.badb { background: var(--bad-bg); color: var(--bad); }

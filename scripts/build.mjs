@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, loadData, makeCatalog } from '../lib/catalog.js';
 import { TOOLS } from '../lib/mcp.js';
+import { SIGNS } from '../lib/lure.js';
 import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
 
@@ -36,7 +37,7 @@ function emit(path, html, { sitemap = true } = {}) {
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><path d="M16 16 L16 1.5 A14.5 14.5 0 0 1 29.6 11 Z" fill="#0b7a5f" fill-opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><circle cx="23.5" cy="9" r="2" fill="#3fcf9f"/></svg>`;
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14181f"/><circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M16 16 L16 5 A11 11 0 0 1 26.4 12.4 Z" fill="#3fcf9f"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>`;
 
-const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/safety/', 'Code checks'], ['/check/', 'Check a repo'], ['/about/', 'About']];
+const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/safety/', 'Code checks'], ['/fakes/', 'Fake repos'], ['/check/', 'Check a repo'], ['/about/', 'About']];
 
 function layout({ title, description, path, body, jsonld = null, noindex = false }) {
   const url = `${SITE}${path}`;
@@ -95,6 +96,11 @@ const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === fal
 
 const connectCmd = `claude mcp add --transport http agentscout ${MCP_URL}`;
 
+/** The red box on the page of a repo that looks like a fake look-alike. */
+const lureBox = (l) => `<div class="alert" role="alert"><p class="alert-title">⚠ ${esc(l.verdict)}</p><p>${esc(l.advice)}</p>
+<ul>${l.signs.map((x) => `<li><b>${esc(x.sign)}.</b> ${esc(x.why)}</li>`).join('')}</ul>
+<p class="fine">Part of: ${esc(l.campaign)}. These are signs, not proof: we do not download or run what such a repo links to. <a href="/fakes/">All fake repos we found</a> · <a href="https://github.com/MuhammadAwais98/agent-scout/issues">Report a wrong result</a></p></div>`;
+
 /* ---------------- home ---------------- */
 const rising = c.trending({ limit: 12 });
 const newest = c.newest({ days: 7, limit: 12 });
@@ -121,7 +127,7 @@ ${codeBlock(connectCmd)}
 <div class="stat"><b>${num(S.scanned)}</b><span>repos with a code check</span></div>
 <div class="stat"><b>${num(S.liveTools)}</b><span>hosted servers with a live tool list</span></div>
 </div>
-<p class="fine">New repos: public GitHub repos tagged as an MCP server or as a skill and created in the last 7 days; a repo with both tags is in both numbers (GitHub search, ${esc((c.meta.totals?.newMcp?.at || updated).slice(0, 10))}). Star growth comes from our own daily measurements since ${esc(S.firstDay || updatedDay)}.</p>
+${S.fakes ? `<p class="note alert-line"><b>⚠ ${num(S.fakes)} fake look-alike repos</b> in ${num(S.fakeCampaigns)} campaign${S.fakeCampaigns === 1 ? '' : 's'}: copied names, stars in a batch, downloads outside the repo. We leave them out of every list. <a href="/fakes/">See them</a></p>\n` : ''}<p class="fine">New repos: public GitHub repos tagged as an MCP server or as a skill and created in the last 7 days; a repo with both tags is in both numbers (GitHub search, ${esc((c.meta.totals?.newMcp?.at || updated).slice(0, 10))}). Star growth comes from our own daily measurements since ${esc(S.firstDay || updatedDay)}.</p>
 </div>
 
 <section id="rising"><div class="wrap">
@@ -221,19 +227,20 @@ for (const it of c.items) {
   const v = c.view(it, { full: true });
   const g = v.gain;
   const kindName = v.kind === 'skill' ? 'Agent Skill' : 'MCP server';
-  const chips = [kindBadge(v.kind), v.safety ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : ''].filter(Boolean).join('');
+  const chips = [kindBadge(v.kind), v.safety && !v.lure ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : '', v.lure ? '<span class="badge badb">Likely fake</span>' : ''].filter(Boolean).join('');
   emit(pagePath(it.repo), layout({
     title: `${it.repo}: ${kindName}`,
     description: `${it.repo}${v.desc ? `: ${v.desc}` : ''} ${num(v.stars)} stars${g && g.v > 0 ? `, +${num(g.v)} in ${g.days} days` : ''}. How to install it and what a check of its code found.`.slice(0, 300),
     path: pagePath(it.repo),
+    noindex: !!v.lure, // never send search traffic to a fake
     jsonld: { '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: it.repo, description: v.desc, codeRepository: v.github, ...(v.license ? { license: v.license } : {}), ...(v.lang ? { programmingLanguage: v.lang } : {}), dateCreated: v.created, dateModified: v.pushed },
     body: `<div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/#browse">${v.kind === 'skill' ? 'Skills' : 'MCP servers'}</a> / ${esc(it.repo)}</nav>
 <div class="t-head">
 <h1>${nameHtml(it.repo)}</h1>
-<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
+${v.lure ? lureBox(v.lure) : ''}<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
 <div class="chips">${chips}</div>
-<div class="actions"><a class="btn primary" href="${esc(v.github)}" rel="noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
+<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
 </div>
 <section><div class="grid6">
 <div><b>${num(v.stars)}</b><span>stars</span></div>
@@ -247,10 +254,10 @@ ${spark(v.series)}
 ${v.topics.length ? `<p class="fine">Topics: ${v.topics.map((t) => esc(t)).join(', ')}</p>` : ''}
 </section>
 ${toolsHtml(v)}
-<section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${installHtml(v)}</div></section>
+<section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${v.lure ? '<p class="note warn">No install steps: this repo looks like a fake look-alike. Do not install or download anything from it.</p>' : installHtml(v)}</div></section>
 <section id="check"><h2>Code check</h2><div class="panel" style="margin-top:12px">${safetyHtml(v)}</div></section>
 </div>`,
-  }));
+  }), { sitemap: !v.lure });
 }
 
 /* ---------------- code checks overview ---------------- */
@@ -271,6 +278,22 @@ emit('/safety/', layout({
 <section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Review suggested</h2><p>At least one medium-severity finding.</p></div>${checkRows(review)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>No issues found</h2><p>None of the checks matched in the files read.</p></div>${checkRows(clean, 40)}</div></section>`,
+}));
+
+/* ---------------- fake look-alike repos ---------------- */
+const campaigns = c.lureCampaigns();
+const fakeRow = (it) => { const l = c.lureOf(it); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(l.signs.map((x) => x.title).join(' · '))}</span></a><span class="row-meta"><span class="fine">${esc(String(it.created).slice(0, 10))}</span><span class="starc">★ ${short(it.stars)}</span><span class="lvl lvl-attention">Likely fake</span></span></li>`; };
+emit('/fakes/', layout({
+  title: 'Fake look-alike repos of AI tools and MCP servers',
+  description: `${num(S.fakes)} GitHub repos that look like fakes of AI tools, MCP servers and Agent Skills: the same name from many new accounts, stars in a batch, and downloads outside the repo. Found by AgentScout's daily check.`,
+  path: '/fakes/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Fake look-alike repos</h1>
+<p class="lead">Some GitHub repos are made to look like a real tool so that people download a program from them. AgentScout finds them in its daily check and keeps them out of every list, search and agent answer. ${S.fakes ? `Today: <b>${num(S.fakes)} repos</b> in ${num(S.fakeCampaigns)} campaign${S.fakeCampaigns === 1 ? '' : 's'}.` : 'Today we found none.'}</p>
+<div class="alert"><p class="alert-title">⚠ Do not download from these repos</p><p>Do not open the download links, files or pages they point to, and do not run them. If you need the tool, find the real project under its official account or website.</p></div>
+<h2>How we spot them</h2>
+<ul>${Object.values(SIGNS).map((x) => `<li><b>${esc(x.title)}${x.strong ? '' : ' (a weak sign)'}.</b> ${esc(x.about)}</li>`).join('')}</ul>
+<p class="fine">A repo is listed when it has one strong sign or two weak ones. These are signs, not proof: we never download or run what these repos link to. A real project wrongly listed? <a href="https://github.com/MuhammadAwais98/agent-scout/issues">Open an issue</a> and we will look at it.</p></div>
+${campaigns.map((g) => `<section><div class="wrap"><div class="sec-head"><h2>${esc(g.label)}</h2><p>${num(g.items.length)} repo${g.items.length === 1 ? '' : 's'} in the catalog.</p></div><ol class="rows plain">${g.items.map(fakeRow).join('')}</ol></div></section>`).join('')}`,
 }));
 
 /* ---------------- live check ---------------- */
@@ -341,6 +364,8 @@ emit('/about/', layout({
 <ul>${Object.values(RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
 <p>It also notes what the code can do: ${Object.values(CAPABILITIES).map((x) => esc(x.toLowerCase())).join(', ')}. These are not findings: many good servers need them. They tell you what you are giving the agent.</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
+<h2 id="fakes">Fake look-alike repos</h2>
+<p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, and invisible characters at the top of the README. One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2>Limits</h2>
 <ul><li>Pattern checks find patterns. They do not run the code, and code that is careful to hide can pass them. A security project that documents attacks will show findings.</li>
 <li>Only up to 30 files of each repo are read, and only public GitHub repos.</li>
@@ -358,7 +383,7 @@ emit('/404.html', layout({
 /* ---------------- data, assets, sitemap, robots, llms ---------------- */
 const compact = c.items.map((it) => {
   const g = c.gain(it); const s = c.scanOf(it);
-  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0)];
+  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0) | (c.lureOf(it) ? 4 : 0)];
 });
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items: compact }));
@@ -387,6 +412,7 @@ Tools: ${TOOLS.map((t) => t.name).join(', ')}
 ## Pages
 - [Trending and new](${SITE}/): rising this week, new this week, search
 - [Code checks](${SITE}/safety/): ${num(S.scanned)} repos checked
+- [Fake repos](${SITE}/fakes/): ${num(S.fakes)} look-alike repos found, left out of every list
 - [Check a repo](${SITE}/check/): any public GitHub repo
 - [Connect](${SITE}/connect/): Claude Code, Claude, Cursor, VS Code
 - [How it works](${SITE}/about/): data sources, checks and limits

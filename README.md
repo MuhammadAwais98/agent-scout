@@ -84,8 +84,11 @@ Then ask:
 | Runs a script when installed | npm `preinstall` / `install` / `postinstall`. |
 | Downloads and runs a script | `curl … \| sh`, `iwr … \| iex`. |
 | Decodes and runs hidden code | `eval(atob(…))`, `exec(base64.b64decode(…))`. |
+| Download outside the repo | A README that sends you to a program on Dropbox, MEGA, a link shortener, or a "Get it for Windows 10/11" page, instead of the repo's releases. |
 
 It also notes what the code *can* do (run shell commands, write files, use the network, drive a browser). Those aren't findings, just what you're handing your agent.
+
+**Fake look-alike repos.** Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from 3+ new accounts within days with nearly the same stars, 4+ repos made on one day with stars within 2%, a download outside the repo, invisible characters at the top of the README. One strong sign or two weak ones, and the repo is left out of every list and agent answer and shown on [Fake repos](https://scout.solutionwing.pk/fakes/) (`lib/lure.js`). AgentScout never downloads or runs what those repos link to.
 
 **Registry entries are checked too.** Anyone can name any repo as their server's repository in the MCP Registry. AgentScout uses an entry only when its namespace was verified for the repo's owner (`io.github.<owner>/…`, or a domain that is the repo's homepage), so a stranger's package never shows up as the install command of a popular repo.
 
@@ -106,7 +109,7 @@ GitHub Actions, daily
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 
 ```bash
-npm test                      # 49 tests, node:test
+npm test                      # 55 tests, node:test
 GITHUB_TOKEN=… npm run collect  # optional: refresh data/ yourself
 npm run dev                   # build the site and serve it with the API on :3000
 ```
@@ -116,6 +119,7 @@ npm run dev                   # build the site and serve it with the API on :300
 | `lib/discover.js` | GitHub searches, what counts as an MCP server or a skill |
 | `lib/registry.js` | MCP Registry sync |
 | `lib/rules.js`, `lib/scan.js` | the checks, which files are read |
+| `lib/lure.js` | the signs of fake look-alike repos, across the catalog |
 | `lib/history.js` | star history and weekly gain |
 | `lib/probe.js` | live tool lists of hosted servers |
 | `lib/install.js` | install commands |
