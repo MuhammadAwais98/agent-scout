@@ -109,7 +109,7 @@ GitHub Actions, daily
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 
 ```bash
-npm test                      # 56 tests, node:test
+npm test                      # 57 tests, node:test
 GITHUB_TOKEN=… npm run collect  # optional: refresh data/ yourself
 npm run dev                   # build the site and serve it with the API on :3000
 ```

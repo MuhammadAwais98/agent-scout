@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+test('the visit counter: every built HTML page loads /count.js, and the CSP lets it reach www.solutionwing.pk', () => {
+  const b = spawnSync(process.execPath, [join(ROOT, 'scripts', 'build.mjs')], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(b.status, 0, b.stderr);
+  const dist = join(ROOT, 'dist');
+  const html = readdirSync(dist, { recursive: true }).filter((f) => String(f).endsWith('.html'));
+  assert.ok(html.length > 10);
+  const missing = html.filter((f) => !readFileSync(join(dist, f), 'utf8').includes('<script src="/count.js" defer></script>'));
+  assert.deepEqual(missing, []);
+  assert.equal(readFileSync(join(dist, 'count.js'), 'utf8'), readFileSync(join(ROOT, 'site', 'count.js'), 'utf8'));
+
+  const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
+  const csp = vercel.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value;
+  const connect = csp.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0] === 'connect-src');
+  assert.ok(connect.includes('https://www.solutionwing.pk'), csp);
+});

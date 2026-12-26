@@ -74,6 +74,7 @@ ${body}
 <nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
+<script src="/count.js" defer></script>
 </body>
 </html>
 `;
@@ -331,12 +332,14 @@ emit('/connect/', layout({
 /* ---------------- about ---------------- */
 emit('/privacy/', layout({
   title: 'Privacy',
-  description: 'What AgentScout does with the requests it receives: no accounts, no cookies, no analytics, nothing stored about you.',
+  description: 'What AgentScout does with the requests it receives: no accounts, no cookies, and page visits counted only as anonymous daily totals.',
   path: '/privacy/',
   body: `<div class="wrap prose" style="padding-top:40px"><h1>Privacy</h1>
-<p class="lead">AgentScout has no accounts, no cookies and no analytics. It does not ask who you are, and it keeps nothing about you.</p>
+<p class="lead">AgentScout has no accounts and no cookies. It does not ask who you are, and page visits are counted only as anonymous daily totals, never with your IP address, a cookie or any id of a person.</p>
+<h2>Page visits</h2>
+<p>The pages of this site load SolutionWing's own visit counter (<code>/count.js</code>). It sends <code>www.solutionwing.pk</code> the page, the referring site, whether the screen is a phone, tablet or desktop, and roughly how long the page stayed open and how far it was scrolled. The server adds the country and city from its host's headers and keeps only daily totals: never the IP address, a cookie, any id of a person, or anything you type. Nothing is counted when your browser sends Do Not Track or Global Privacy Control.</p>
 <h2>The MCP server and the API</h2>
-<p>A request to <code>${esc(MCP_URL)}</code> or <code>/api/scan</code> is answered from public data and then forgotten: AgentScout does not write requests, tool arguments or IP addresses to any log or database. It needs no key, so there is no credential to keep.</p>
+<p>MCP tool calls and API requests are not counted: the counter runs only in the site's pages. A request to <code>${esc(MCP_URL)}</code> or <code>/api/scan</code> is answered from public data and then forgotten: AgentScout does not write requests, tool arguments or IP addresses to any log or database. It needs no key, so there is no credential to keep.</p>
 <p>When you check a repo that is not in the catalog, AgentScout reads that public repo from GitHub. The result is kept in memory for up to 6 hours so the same repo is not read twice, and is gone when the server restarts. It holds only the repo's public data, never anything about who asked.</p>
 <h2>Hosting</h2>
 <p>The site and the server run on <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which, like any host, sees the IP address of each request and may keep short-lived technical logs to run its service. AgentScout does not read them for anything but fixing errors.</p>
@@ -344,7 +347,7 @@ emit('/privacy/', layout({
 <p>Everything AgentScout shows comes from public GitHub repos and the public MCP Registry. A secret found in a repo is never copied: only its file and line are shown. To have a repo removed or a finding corrected, <a href="https://github.com/MuhammadAwais98/agent-scout/issues">open an issue</a>.</p>
 <h2>Contact</h2>
 <p>AgentScout is run by <a href="https://www.solutionwing.pk/">SolutionWing</a>. Questions: <a href="https://github.com/MuhammadAwais98/agent-scout/issues">GitHub issues</a>.</p>
-<p class="fine">Last updated 2026-12-24.</p>
+<p class="fine">Last updated 2026-12-26.</p>
 </div>`,
 }));
 
@@ -391,6 +394,8 @@ mkdirSync(join(OUT, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'site', 'style.css'), join(OUT, 'assets', 'style.css'));
 cpSync(join(ROOT, 'site', 'app.js'), join(OUT, 'assets', 'app.js'));
 cpSync(join(ROOT, 'site', 'logo.svg'), join(OUT, 'assets', 'logo.svg'));
+// SolutionWing's visit counter, the same file on every SolutionWing site (anonymous daily totals; see /privacy/)
+cpSync(join(ROOT, 'site', 'count.js'), join(OUT, 'count.js'));
 // Glama ownership claim for the connector at /mcp (a public token, not a secret): glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout
 mkdirSync(join(OUT, 'mcp', '.well-known'), { recursive: true });
 cpSync(join(ROOT, 'site', 'glama.json'), join(OUT, 'mcp', '.well-known', 'glama.json'));
