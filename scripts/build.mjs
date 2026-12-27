@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { LEVELS, loadData, makeCatalog } from '../lib/catalog.js';
 import { TOOLS } from '../lib/mcp.js';
 import { SIGNS } from '../lib/lure.js';
+import { AGENTS, AGENT_BITS } from '../lib/agents.js';
 import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
 
@@ -146,6 +147,7 @@ ${rows(newest)}
 <form class="filters" id="catalog-form" role="search">
 <input type="search" name="q" placeholder="Search: postgres, pdf, figma, browser…" aria-label="Search MCP servers and skills">
 <select name="kind" aria-label="Kind"><option value="any">MCP servers and skills</option><option value="mcp-server">MCP servers</option><option value="skill">Skills</option></select>
+<select name="agent" aria-label="Works with"><option value="">Any agent</option>${Object.entries(AGENTS).map(([id, l]) => `<option value="${AGENT_BITS[id]}">${id === 'mcp' ? 'Any MCP client' : `For ${esc(l)}`}</option>`).join('')}</select>
 <select name="sort" aria-label="Order"><option value="rising">Rising</option><option value="stars">Most stars</option><option value="new">Newest</option><option value="updated">Latest commit</option></select>
 <label class="check"><input type="checkbox" name="safe"> No issues found only</label>
 </form>
@@ -241,7 +243,7 @@ for (const it of c.items) {
 <h1>${nameHtml(it.repo)}</h1>
 ${v.lure ? lureBox(v.lure) : ''}<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
 <div class="chips">${chips}</div>
-<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
+${v.worksWith.length && !v.lure ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
 </div>
 <section><div class="grid6">
 <div><b>${num(v.stars)}</b><span>stars</span></div>
@@ -367,6 +369,8 @@ emit('/about/', layout({
 <ul>${Object.values(RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
 <p>It also notes what the code can do: ${Object.values(CAPABILITIES).map((x) => esc(x.toLowerCase())).join(', ')}. These are not findings: many good servers need them. They tell you what you are giving the agent.</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
+<h2 id="works">Works with</h2>
+<p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
 <h2 id="fakes">Fake look-alike repos</h2>
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2>Limits</h2>
@@ -386,7 +390,7 @@ emit('/404.html', layout({
 /* ---------------- data, assets, sitemap, robots, llms ---------------- */
 const compact = c.items.map((it) => {
   const g = c.gain(it); const s = c.scanOf(it);
-  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0) | (c.lureOf(it) ? 4 : 0)];
+  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0) | (c.lureOf(it) ? 4 : 0), c.worksWithOf(it).reduce((n, w) => n | AGENT_BITS[w.id], 0)];
 });
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items: compact }));

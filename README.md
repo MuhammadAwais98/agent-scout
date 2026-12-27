@@ -27,6 +27,7 @@ AgentScout runs every day and keeps three things GitHub doesn't show you:
 - **The exact install command.** From the official MCP Registry (npm, PyPI, Docker or hosted URL, with the variables it needs), or the real `SKILL.md` folders for skills. When it doesn't know, it says so. The command pins the package version the registry lists (`npx -y pkg@1.2.3`, `uvx pkg@1.2.3`, a Docker tag), so your agent doesn't get a newer release by surprise. When the registry gives no fixed version, the page says so.
 - **What's in the code.** Pattern checks for tool poisoning, invisible Unicode, keys committed in the code, install scripts and `curl | sh`, with a link to every line. Next to the install command you see the date and the GitHub commit the check read. The check reads the repo's source, not the npm or PyPI package: the two usually match, but that is not guaranteed.
 - **The real tool list.** For hosted servers, AgentScout connects like an MCP client and asks for their tools (it never calls one), so you see exactly what your model will be told, and those descriptions get checked too.
+- **Works with.** Which agents an item is made for (Claude Code, Codex, Cursor, Gemini CLI, any MCP client), only from what the repo shows: plugin and extension files, SKILL.md folders, GitHub topics, a README that names Codex. Each label says what was seen. Filter by it on the site or with `search_tools`' `works_with`.
 
 And it's an **MCP server**, so your agent can ask it directly.
 
@@ -66,7 +67,7 @@ Then ask:
 
 | Tool | What it does |
 |---|---|
-| `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings. |
+| `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings or made for one agent. |
 | `whats_new` | Repos created in the last N days, most starred first, with GitHub's totals for the week. |
 | `trending` | Most stars gained per day over the last measured week. |
 | `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, and the check result with the commit it read. |
@@ -120,6 +121,7 @@ npm run dev                   # build the site and serve it with the API on :300
 | `lib/registry.js` | MCP Registry sync |
 | `lib/rules.js`, `lib/scan.js` | the checks, which files are read |
 | `lib/lure.js` | the signs of fake look-alike repos, across the catalog |
+| `lib/agents.js` | "works with" labels, from what the repo shows |
 | `lib/history.js` | star history and weekly gain |
 | `lib/probe.js` | live tool lists of hosted servers |
 | `lib/install.js` | install commands |

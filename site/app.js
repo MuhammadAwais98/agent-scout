@@ -43,8 +43,9 @@
       const f = new FormData(form);
       const words = String(f.get('q') || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
       const kind = f.get('kind'); const sort = f.get('sort'); const safe = f.get('safe') === 'on';
+      const agent = Number(f.get('agent')) || 0; // a bit of x[10], the agents the repo shows it works with
       const rate = (x) => (x[4] > 0 ? x[4] / x[5] : 0);
-      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && !(x[9] & 6) && (words.length || !(x[9] & 1))
+      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && (!agent || (x[10] & agent)) && !(x[9] & 6) && (words.length || !(x[9] & 1))
         && words.every((w) => `${x[0]} ${x[2]}`.toLowerCase().includes(w)));
       const by = {
         rising: (a, b) => rate(b) - rate(a) || b[3] - a[3],
