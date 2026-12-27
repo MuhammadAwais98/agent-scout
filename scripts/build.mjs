@@ -12,6 +12,7 @@ import { AGENTS, AGENT_BITS } from '../lib/agents.js';
 import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
+import { INSTALL_RULES } from '../lib/consistency.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist');
@@ -244,12 +245,20 @@ function checkLine(v) {
   return `<p class="fine check-line" style="margin-top:12px">${what}${pkg}</p>`;
 }
 
+/** Where the registry entry, the package and the repo disagree (consistency.js), next to the commands. */
+function installChecksHtml(list, compared) {
+  if (!list?.length) return !compared ? '' : '<p class="fine" id="install-checks"><b>Install checks:</b> the registry entry, the package and the repo agree on everything we compare.</p>\n';
+  const sev = (s) => (s === 'note' ? '<span class="badge">note</span>' : `<span class="sev sev-${esc(s)}">${esc(s)}</span>`);
+  return `<div class="install-checks" id="install-checks"><h3>Install checks</h3><ul class="fine">${list.map((x) => `<li>${sev(x.s)} <b>${esc(x.title)}.</b> ${esc(x.text)}<span class="why">${esc(x.why)}</span></li>`).join('')}</ul></div>
+`;
+}
+
 function installHtml(v) {
   const ins = v.install;
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
 <div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
 ${checkLine(v)}
-${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
+${installChecksHtml(ins.checks, ins.compared)}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
 
@@ -296,6 +305,8 @@ const review = c.scanned({ level: 'review' });
 const clean = c.scanned({ level: 'clean' });
 const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => RULES[f.r]?.title || f.r))].slice(0, 3).join(' · ');
 const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
+const flagged = c.installFlagged();
+const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
 const changed = c.toolChanges({ days: 30 });
 const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
 const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
@@ -308,6 +319,7 @@ emit('/safety/', layout({
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
 <p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
 <p class="fine">Each repo page also lists the Claude Code hooks that run by themselves (event and command), the tools a skill asks for in <code>allowed-tools</code> and how many scripts it ships. <a href="/about/#checks">Every check, in plain words</a></p></div>
+<section><div class="wrap"><div class="sec-head"><h2>Registry, package and repo disagree</h2><p>The install command comes from the official MCP Registry; the code check reads the repo. These repos have a package that names another source repo (medium), or a README, package file, server.json, skill name or marketplace that does not match.</p></div>${flagged.length ? `<ol class="rows plain">${flagged.slice(0, 60).map(flagRow).join('')}</ol>${flagged.length > 60 ? `<p class="fine">And ${num(flagged.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found yet. Each repo is compared when it is checked again.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Tool lists that changed</h2><p>Hosted servers whose tools (names, descriptions, parameters) changed in the last 30 days. A server can change what your model reads after you installed it.</p></div>${changed.length ? `<ol class="rows plain">${changed.slice(0, 40).map(changeRow).join('')}</ol>` : '<p class="empty">None seen yet. The watch compares the tools of each hosted server every day.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Review suggested</h2><p>At least one medium-severity finding.</p></div>${checkRows(review)}</div></section>
@@ -400,6 +412,10 @@ emit('/about/', layout({
 <ul>${Object.values(RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
 <p>It also notes what the code can do: ${Object.values(CAPABILITIES).map((x) => esc(x.toLowerCase())).join(', ')}. These are not findings: many good servers need them. They tell you what you are giving the agent.</p>
 <p><b>What runs by itself.</b> A Claude Code plugin can ship hooks: commands that run without asking on events such as SessionStart, UserPromptSubmit or PreToolUse. The page lists each one with its event, command and line. A skill's SKILL.md can list the tools it may use without asking (<code>allowed-tools</code>), and it can ship a <code>scripts/</code> folder; the page says which tools and how many scripts. A hook that downloads and runs a script, or names keys and credentials, is high; one that uses the network on every prompt or tool call is medium; a skill that asks for Bash with no limit is low.</p>
+<h3 id="install-checks">Install checks</h3>
+<p>The install command on a repo page comes from the official MCP Registry (only when the registry namespace is verified for the repo's owner), and the code check reads the repo on GitHub. AgentScout compares the two every day, and the package itself: the source repo the npm or PyPI package names on its own page (read once a week; a renamed or moved repo counts as the same), the package the README runs, the name and version in the repo's package.json, pyproject.toml and server.json, and for skills the name in each SKILL.md and the folders a plugin marketplace lists. Each repo page lists what does not match, with where it was seen:</p>
+<ul>${Object.values(INSTALL_RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
+<p>A package that names another source repo is medium; the others are low or a note. These are separate from the code check's level.</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
 <h2 id="works">Works with</h2>
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>

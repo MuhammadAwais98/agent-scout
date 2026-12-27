@@ -15,6 +15,7 @@ import { addDay } from '../lib/history.js';
 import { findLures } from '../lib/lure.js';
 import { probe } from '../lib/probe.js';
 import { trackChanges } from '../lib/toolwatch.js';
+import { packageSources } from '../lib/consistency.js';
 import { syncRegistry, trusted } from '../lib/registry.js';
 import { SCAN_VERSION, scanRepo } from '../lib/scan.js';
 import { DAY, pool, ymd } from '../lib/util.js';
@@ -126,6 +127,19 @@ for (const [k, e] of Object.entries(r.map)) {
   if (!it) continue;
   if (trusted(e, it)) registry[k] = e; else untrusted += 1;
 }
+// the source repo each npm and PyPI package names on its own page (kept a week; consistency.js), to see when the
+// package the command installs says it comes from another repo
+const prevRegistry = read('registry.json', {});
+const resolve = async (full) => (await gh.repo(full))?.full_name || '';
+let srcAsked = 0;
+await pool(Object.entries(registry), 6, async ([k, e]) => {
+  const src = await packageSources(e, prevRegistry[k]?.src, { resolve });
+  if (src) { registry[k] = { ...e, src }; srcAsked += 1; }
+}, () => Date.now() > deadline);
+// not asked today (out of time): keep yesterday's answers
+for (const [k, e] of Object.entries(registry)) if (!e.src && prevRegistry[k]?.src) registry[k] = { ...e, src: prevRegistry[k].src };
+log(`package sources: ${srcAsked} registry entries with an npm or PyPI package`);
+
 const probes = [];
 for (const [k, e] of Object.entries(registry)) {
   const remote = e.remotes.find((x) => x.t === 'streamable-http' && !x.hdr.some((h) => h.req));

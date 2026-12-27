@@ -224,3 +224,6 @@ p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .changes { margin: 14px 0; }
 .changes ul { margin: 4px 0 10px; padding-left: 20px; }
 .changes details { margin-top: 4px; }
+.install-checks { margin: 14px 0; }
+.install-checks ul { margin: 4px 0 10px; padding-left: 20px; }
+.install-checks .why { display: block; color: var(--ink-2); margin-top: 2px; }
