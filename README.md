@@ -141,7 +141,7 @@ GitHub Actions, daily
   └─ commit data/*.json ─────── Vercel deploys: static site + /mcp + /api/scan
 ```
 
-Some official repos carry only the plain `mcp` topic, or none (microsoft/playwright-mcp, modelcontextprotocol/servers), so the topic searches can miss them while a look-alike copy is found. A short list of well-known repos in [lib/known.js](lib/known.js) is asked for by name every day (one API call each, not a search), and one more search takes repos with the `mcp` topic and over 1,000 stars.
+Some official repos carry only the plain `mcp` topic, or none (microsoft/playwright-mcp, modelcontextprotocol/servers), so the topic searches can miss them while a look-alike copy is found. A short list of well-known repos in [lib/known.js](lib/known.js) is asked for by name every day (one API call each, not a search), and two more searches take repos with the `mcp` topic and over 1,000 stars, and repos with `mcp` in the name and over 500 stars.
 
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 

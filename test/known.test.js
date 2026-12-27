@@ -50,7 +50,9 @@ test('addKnown brings in the repos the searches missed, under their current name
 });
 
 test('a run asks the known repos after the searches, and the popular "mcp" search is in it', async () => {
-  assert.ok(searches('2026-12-27T00:00:00Z').some((s) => s.id === 'popularMcp' && /stars:>1000/.test(s.q)));
+  const ss = searches('2026-12-27T00:00:00Z');
+  assert.ok(ss.some((s) => s.id === 'popularMcp' && /stars:>1000/.test(s.q)));
+  assert.ok(ss.some((s) => s.id === 'namedMcp' && /in:name/.test(s.q)));
   const gh = {
     hasToken: true,
     search: async () => ({ total_count: 1, items: [repo('microsoft/playwright-mcp', { topics: ['mcp'] })] }),
