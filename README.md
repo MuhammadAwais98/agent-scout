@@ -58,6 +58,16 @@ The plugin adds the same server and 5 skills. In Claude Code:
 | `/agentscout:review-plugin-hooks` | Lists and explains the hooks in your settings and installed plugins (read only), flags the risky ones, checks each plugin's repo. |
 | `/agentscout:whats-new-for-my-stack` | New and rising servers and skills for the technologies in your package.json, pyproject.toml or requirements.txt. |
 
+### GitHub Action
+
+[agentscout-action](https://github.com/MuhammadAwais98/agentscout-action) checks the MCP servers and Claude Code plugins a repo uses (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `claude_desktop_config.json`, `.gemini/settings.json`, `.codex/config.toml`, `.claude-plugin/`) on every pull request: job summary, an optional pull request comment, and a failed job when a server comes from a likely fake repo.
+
+```yaml
+- uses: MuhammadAwais98/agentscout-action@v1
+  with:
+    comment: true
+```
+
 Claude also uses them by itself when they fit. The source is in [`plugins/agentscout`](plugins/agentscout), and AgentScout's own checks find nothing in it (a test checks that). Other MCP clients get the same 5 workflows as MCP prompts.
 
 <details>

@@ -112,6 +112,22 @@ const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === fal
 
 const connectCmd = `claude mcp add --transport http agentscout ${MCP_URL}`;
 // the Claude Code plugin: .claude-plugin/marketplace.json (marketplace "agentscout") and plugins/agentscout
+// the workflow shown on /connect/ for the GitHub Action (github.com/MuhammadAwais98/agentscout-action)
+const ACTION_YAML = `name: MCP check
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  agentscout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: MuhammadAwais98/agentscout-action@v1
+        with:
+          comment: true
+          fail-on: fake`;
 const pluginCmds = ['/plugin marketplace add MuhammadAwais98/agent-scout', '/plugin install agentscout@agentscout'];
 
 /** The red box on the page of a repo that looks like a fake look-alike. */
@@ -483,6 +499,7 @@ emit('/connect/', layout({
 <h2 id="plugin">Claude Code plugin</h2><p>The plugin adds the AgentScout MCP server and ${PROMPTS.length} skills. In Claude Code, type these two commands, one at a time:</p>${codeBlock(pluginCmds[0], { label: '1. Add the marketplace' })}${codeBlock(pluginCmds[1], { label: '2. Install the plugin' })}
 <ul>${PROMPTS.map((p) => `<li><code>/agentscout:${esc(p.name)}</code>: ${esc(p.description)}</li>`).join('')}</ul>
 <p class="fine">Claude also uses a skill by itself when it fits, for example before you install a server from GitHub. The skills read your setup only for names (repos and package names), never keys or env values, and Claude Code asks you before a skill runs a command. From your shell: <code>claude plugin marketplace add MuhammadAwais98/agent-scout</code>, then <code>claude plugin install agentscout@agentscout</code>. Source: <a href="https://github.com/MuhammadAwais98/agent-scout/tree/main/plugins/agentscout">plugins/agentscout</a>.</p>
+<h2 id="action">GitHub Action</h2><p><a href="https://github.com/MuhammadAwais98/agentscout-action">agentscout-action</a> checks the MCP servers and Claude Code plugins a repo uses, on every pull request: it reads <code>.mcp.json</code>, <code>.vscode/mcp.json</code>, <code>.cursor/mcp.json</code>, <code>claude_desktop_config.json</code>, <code>.gemini/settings.json</code>, <code>.codex/config.toml</code> and <code>.claude-plugin/</code>, finds each server's GitHub repo from its npm or PyPI page, and asks AgentScout about it. It writes the job summary, can keep one comment on the pull request up to date, and fails the job when a server comes from a likely fake repo.</p>${codeBlock(ACTION_YAML, { label: ".github/workflows/mcp-check.yml" })}<p class="fine">It sends only package names to npm and PyPI and public repo names to AgentScout: no env values, headers, arguments or tokens. It never calls a server safe.</p>
 <h2>Claude (claude.ai and Claude Desktop)</h2><p>Settings → Connectors → Add custom connector, then paste <code>${esc(MCP_URL)}</code>.</p>
 <h2>Cursor</h2><p>In <code>~/.cursor/mcp.json</code>:</p>${codeBlock(cursor)}
 <h2>VS Code</h2><p>In <code>.vscode/mcp.json</code>:</p>${codeBlock(vscode)}
@@ -618,6 +635,7 @@ writeFileSync(join(OUT, 'llms.txt'), `# AgentScout
 
 MCP server (Streamable HTTP, no key): ${MCP_URL}
 Claude Code: ${connectCmd}
+GitHub Action (checks the MCP servers and plugins a repo uses, on every pull request): https://github.com/MuhammadAwais98/agentscout-action, as MuhammadAwais98/agentscout-action@v1
 Claude Code plugin (the server and ${PROMPTS.length} skills: ${PROMPTS.map((p) => p.name).join(', ')}): ${pluginCmds.join(', then ')}
 
 Tools: ${TOOLS.map((t) => t.name).join(', ')}
