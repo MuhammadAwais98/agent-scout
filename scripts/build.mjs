@@ -14,10 +14,12 @@ import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
 import { INSTALL_RULES } from '../lib/consistency.js';
 import { PROMPTS } from '../lib/prompts.js';
+import { CATEGORIES, categoryById } from '../lib/categories.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'dist');
-const data = loadData(join(ROOT, 'data'));
+// BUILD_DATA and BUILD_OUT (tests): build from other data into another folder
+const OUT = process.env.BUILD_OUT || join(ROOT, 'dist');
+const data = loadData(process.env.BUILD_DATA || join(ROOT, 'data'));
 const c = makeCatalog(data);
 const S = c.stats();
 const MCP_URL = `${SITE}/mcp`;
@@ -46,7 +48,7 @@ function emit(path, html, { sitemap = true } = {}) {
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><path d="M16 16 L16 1.5 A14.5 14.5 0 0 1 29.6 11 Z" fill="#0b7a5f" fill-opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><circle cx="23.5" cy="9" r="2" fill="#3fcf9f"/></svg>`;
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14181f"/><circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M16 16 L16 5 A11 11 0 0 1 26.4 12.4 Z" fill="#3fcf9f"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>`;
 
-const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/safety/', 'Code checks'], ['/fakes/', 'Fake repos'], ['/check/', 'Check a repo'], ['/about/', 'About']];
+const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/c/', 'Categories'], ['/safety/', 'Code checks'], ['/fakes/', 'Fake repos'], ['/check/', 'Check a repo'], ['/about/', 'About']];
 
 function layout({ title, description, path, body, jsonld = null, noindex = false }) {
   const url = `${SITE}${path}`;
@@ -80,7 +82,7 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
-<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/c/">Categories</a><a href="/compare/">Compare</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
 <script src="/count.js" defer></script>
@@ -154,6 +156,7 @@ ${rows(newest)}
 
 <section id="browse"><div class="wrap">
 <div class="sec-head"><h2>Browse all</h2><p class="count" id="cat-count">${num(S.tracked)} repos</p></div>
+<p class="fine">Or browse by <a href="/c/">category</a> (${CATEGORIES.map((x) => `<a href="/c/${x.id}/">${esc(x.label.toLowerCase())}</a>`).slice(0, 5).join(', ')}…), or <a href="/compare/">compare up to 4 repos</a> side by side.</p>
 <form class="filters" id="catalog-form" role="search">
 <input type="search" name="q" placeholder="Search: postgres, pdf, figma, browser…" aria-label="Search MCP servers and skills">
 <select name="kind" aria-label="Kind"><option value="any">MCP servers and skills</option><option value="mcp-server">MCP servers</option><option value="skill">Skills</option></select>
@@ -282,7 +285,8 @@ for (const it of c.items) {
 <h1>${nameHtml(it.repo)}</h1>
 ${v.lure ? lureBox(v.lure) : ''}<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
 <div class="chips">${chips}</div>
-${v.worksWith.length && !v.lure ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a></div>
+${v.worksWith.length && !v.lure ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}${v.categories.length && !v.lure ? `<p class="fine works">Categories: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')} <span class="seen">From words in the name, description, topics and tool names.</span></p>
+` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a>${v.lure ? '' : `<a class="btn" href="/compare/?repos=${esc(it.repo)}">Compare</a>`}</div>
 </div>
 <section><div class="grid6">
 <div><b>${num(v.stars)}</b><span>stars</span></div>
@@ -343,6 +347,80 @@ emit('/fakes/', layout({
 <ul>${Object.values(SIGNS).map((x) => `<li><b>${esc(x.title)}${x.strong ? '' : ' (a weak sign)'}.</b> ${esc(x.about)}</li>`).join('')}</ul>
 <p class="fine">A repo is listed when it has one strong sign or two weak ones. These are signs, not proof: we never download or run what these repos link to. A real project wrongly listed? <a href="https://github.com/MuhammadAwais98/agent-scout/issues">Open an issue</a> and we will look at it.</p></div>
 ${campaigns.map((g) => `<section><div class="wrap"><div class="sec-head"><h2>${esc(g.label)}</h2><p>${num(g.items.length)} repo${g.items.length === 1 ? '' : 's'} in the catalog.</p></div><ol class="rows plain">${g.items.map(fakeRow).join('')}</ol></div></section>`).join('')}`,
+}));
+
+/* ---------------- categories ---------------- */
+// From words in the name, description, topics and live tool names (lib/categories.js); fakes, lists and archived
+// repos are left out, as in search. The same lists an agent gets from search_tools with `category`.
+const CAT_COUNTS = c.categoryCounts();
+const CAT_NOTE = 'Categories come from words in the name, description, GitHub topics and live tool names, not from a judgement of what a tool does well. A repo can be in several categories, or in none.';
+const monthAgo = Date.parse(c.now) - 30 * 86400000;
+const catLists = (id) => {
+  const all = c.search({ category: id, sort: 'stars', limit: Infinity });
+  return {
+    all,
+    rising: all.filter((it) => c.rate(it) > 0).sort((a, b) => c.rate(b) - c.rate(a) || b.stars - a.stars).slice(0, 10),
+    fresh: all.filter((it) => Date.parse(it.created || 0) >= monthAgo).slice(0, 15),
+    mcp: all.filter((it) => it.kind === 'mcp-server').slice(0, 25),
+    skills: all.filter((it) => it.kind === 'skill').slice(0, 25),
+  };
+};
+const catNav = (cur = '') => `<p class="chips">${CATEGORIES.map((x) => `<a class="badge" href="/c/${x.id}/"${x.id === cur ? ' aria-current="page"' : ''}>${esc(x.label)} · ${num(CAT_COUNTS[x.id])}</a>`).join('')}</p>`;
+const catSection = (h, p, list) => `<section><div class="wrap"><div class="sec-head"><h2>${h}</h2><p>${p}</p></div>${rows(list)}</div></section>`;
+
+for (const cat of CATEGORIES) {
+  const L = catLists(cat.id);
+  const n = CAT_COUNTS[cat.id];
+  const path = `/c/${cat.id}/`;
+  emit(path, layout({
+    title: cat.title,
+    description: `${num(n)} ${cat.label.toLowerCase()} MCP servers and Agent Skills from GitHub: most stars, rising this week and new this month, each with install steps and a check of its code. ${cat.blurb}`.slice(0, 300),
+    path,
+    jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.title, url: `${SITE}${path}`, description: cat.blurb, mainEntity: { '@type': 'ItemList', numberOfItems: n, itemListElement: L.all.slice(0, 10).map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${pagePath(it.repo)}`, name: it.repo })) } },
+    body: `<div class="wrap prose" style="padding-top:40px">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/c/">Categories</a> / ${esc(cat.label)}</nav>
+<h1>${esc(cat.title)}</h1>
+<p class="lead">${esc(cat.blurb)} ${num(n)} repos in this category today: ${num(L.all.filter((it) => it.kind === 'mcp-server').length)} MCP servers and ${num(L.all.filter((it) => it.kind === 'skill').length)} skills.</p>
+<p class="fine">${esc(CAT_NOTE)} Fake look-alike repos, lists of links and archived repos are left out. Each row shows the code check level; "No issues found" is not a guarantee. <a href="/compare/">Compare up to 4 side by side</a></p></div>
+${catSection('Rising this week', 'Most stars gained per day, from our daily measurements.', L.rising)}
+${catSection('New this month', 'Created in the last 30 days, most starred first.', L.fresh)}
+${catSection('MCP servers, most stars', `The ${L.mcp.length === 1 ? 'one' : `top ${num(L.mcp.length)}`} by GitHub stars.`, L.mcp)}
+${catSection('Agent Skills, most stars', `The ${L.skills.length === 1 ? 'one' : `top ${num(L.skills.length)}`} by GitHub stars.`, L.skills)}
+<section><div class="wrap"><div class="sec-head"><h2>Other categories</h2></div>${catNav(cat.id)}</div></section>`,
+  }));
+}
+
+emit('/c/', layout({
+  title: 'MCP servers and Agent Skills by category',
+  description: `Browse ${num(S.tracked)} MCP servers and Agent Skills by category: ${CATEGORIES.map((x) => x.label.toLowerCase()).join(', ')}. With stars, star growth and a code check, updated daily.`.slice(0, 300),
+  path: '/c/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Categories</h1>
+<p class="lead">MCP servers and Agent Skills grouped by what they are for: databases, browsers, documents, memory and more. Each category page lists the rising, the new and the most starred.</p>
+<p class="fine">${esc(CAT_NOTE)} Fake look-alike repos, lists of links and archived repos are not counted.</p></div>
+<div class="wrap"><div class="cards">${CATEGORIES.map((x) => { const top = c.search({ category: x.id, sort: 'stars', limit: 3 }); return `<div class="card"><h3><a href="/c/${x.id}/">${esc(x.label)}</a></h3><p><b>${num(CAT_COUNTS[x.id])}</b> repos. ${esc(x.blurb)}</p>${top.length ? `<p class="fine">${top.map((it) => `<a href="${esc(pagePath(it.repo))}">${esc(it.repo)}</a>`).join(' · ')}</p>` : ''}</div>`; }).join('')}</div></div>`,
+}));
+
+/* ---------------- compare ---------------- */
+// The page's script (site/app.js) calls the compare tool of /mcp, the same answer an agent gets.
+// examples: the two most starred repos of one kind in one category, at least half a year old
+const example = (category, kind) => c.search({ category, kind, sort: 'stars', limit: Infinity }).filter((it) => Date.parse(c.now) - Date.parse(it.created || 0) > 180 * 86400000).slice(0, 2).map((it) => it.repo);
+const exA = example('browser', 'mcp-server');
+const exB = example('docs', 'skill');
+const exLink = (rs) => `<a href="/compare/?repos=${rs.map(esc).join(',')}">${rs.map(esc).join(' vs ')}</a>`;
+emit('/compare/', layout({
+  title: 'Compare MCP servers and Agent Skills side by side',
+  description: 'Put 2 to 4 MCP servers or Agent Skills side by side: stars and growth, last commit, licence, the agents they work with, categories, code check findings, hooks, live tools, MCP Registry listing and fake-repo signs. Facts only, no ranking.',
+  path: '/compare/',
+  body: `<div class="wrap prose" style="padding-top:40px"><h1>Compare</h1>
+<p class="lead">Put 2 to 4 MCP servers or skills side by side: stars and growth, last commit, licence, the agents they work with, categories, what the code check found, hooks that run by themselves, live tools, the MCP Registry listing and the signs of a fake look-alike repo.</p>
+<p class="fine">Facts only: AgentScout does not pick a winner, and "no issues found" is not a guarantee. The same comparison is the <code>compare</code> tool of the <a href="/connect/">AgentScout MCP server</a>.</p>
+<form id="compare-form" class="cmp-form" action="/compare/" method="get" autocomplete="off">
+${[1, 2, 3, 4].map((i) => `<input name="r" placeholder="${i <= 2 ? 'owner/name or https://github.com/owner/name' : 'optional'}" aria-label="Repo ${i}"${i <= 2 ? ' required' : ''}>`).join('\n')}
+<button class="btn primary" type="submit">Compare</button></form>
+<noscript><p class="note">The comparison runs in your browser and needs JavaScript. Without it, open each repo's page (<code>/t/owner/name/</code>), or ask your agent to call the <code>compare</code> tool.</p></noscript>
+<p class="fine">Examples: ${[exA, exB].filter((x) => x.length === 2).map(exLink).join(' · ')}. On any repo page, the Compare button starts with that repo.</p>
+<p class="status" id="compare-status" aria-live="polite"></p></div>
+<div class="wrap" id="compare-out"></div>`,
 }));
 
 /* ---------------- live check ---------------- */
@@ -428,6 +506,10 @@ emit('/about/', layout({
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
 <h2 id="fakes">Fake look-alike repos</h2>
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
+<h2 id="categories">Categories</h2>
+<p>Each repo is put in the <a href="/c/">categories</a> whose words appear in its name, description, GitHub topics or live tool names: "postgres" or "sqlite" for Databases, "playwright" or "browser" for Browser automation, and so on. Short or common words ("ui", "git", "tests", "markdown") count only in the name, the topics or the tool names, never in a sentence. A repo can be in several categories, or in none; a category says which words were seen, not how good a tool is at it. Search can be narrowed to one category (<code>search_tools</code> with <code>category</code>).</p>
+<h2 id="compare">Compare</h2>
+<p><a href="/compare/">Compare</a> puts 2 to 4 repos side by side, from the same daily data: stars and growth, last commit, licence, the agents they work with, categories, the code check (findings and the top checks that matched), what the code can do, hooks that run by themselves, the tools a skill asks for, live tools, the MCP Registry listing and the signs of a fake look-alike repo, then a short list of plain differences. It never picks a winner. Agents get the same answer from the <code>compare</code> tool.</p>
 <h2>Limits</h2>
 <ul><li>Pattern checks find patterns. They do not run the code, and code that is careful to hide can pass them. A security project that documents attacks will show findings.</li>
 <li>Only up to 30 files of each repo are read (and up to 6 that hooks name), and only public GitHub repos.</li>
@@ -479,6 +561,9 @@ Prompts: ${PROMPTS.map((p) => p.name).join(', ')}
 - [Trending and new](${SITE}/): rising this week, new this week, search
 - [Code checks](${SITE}/safety/): ${num(S.scanned)} repos checked
 - [Fake repos](${SITE}/fakes/): ${num(S.fakes)} look-alike repos found, left out of every list
+- [Categories](${SITE}/c/): MCP servers and skills by what they are for, from words in the name, description, topics and tool names
+${CATEGORIES.map((x) => `  - [${x.label}](${SITE}/c/${x.id}/): ${num(CAT_COUNTS[x.id])} repo${CAT_COUNTS[x.id] === 1 ? '' : 's'}. ${x.blurb}`).join('\n')}
+- [Compare](${SITE}/compare/): 2 to 4 repos side by side, facts only
 - [Check a repo](${SITE}/check/): any public GitHub repo
 - [Connect](${SITE}/connect/): Claude Code, Claude, Cursor, VS Code
 - [How it works](${SITE}/about/): data sources, checks and limits

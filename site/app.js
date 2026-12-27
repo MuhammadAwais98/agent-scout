@@ -1,4 +1,4 @@
-// AgentScout in the browser: copy buttons, the search on the home page and the live check. Every page works
+// AgentScout in the browser: copy buttons, the search on the home page, the live check and the compare table. Every page works
 // without this file; it only adds to it.
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -103,5 +103,75 @@ ${runs}${rows ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</
     cf.addEventListener('submit', (e) => { e.preventDefault(); const v = new FormData(cf).get('repo'); if (v) run(String(v).trim(), false); });
     const qs = new URLSearchParams(location.search);
     if (qs.get('repo')) { cf.repo.value = qs.get('repo'); run(qs.get('repo'), qs.get('fresh') === '1'); }
+  }
+
+  // ---- compare: the page asks the compare tool of /mcp (same origin), the answer an agent gets
+  const pf = document.getElementById('compare-form');
+  if (pf) {
+    const status = document.getElementById('compare-status');
+    const out = document.getElementById('compare-out');
+    const inputs = [...pf.querySelectorAll('input[name="r"]')];
+    const LV = { clean: 1, review: 1, attention: 1 };
+    const list = (xs) => (xs && xs.length ? xs.map(esc).join(', ') : '–');
+    const noCheck = (r) => typeof r.codeCheck !== 'object';
+    const table = (d) => {
+      const rs = d.repos;
+      if (!rs.some((r) => r.inCatalog)) return `<section><div class="panel"><p>None of these repos is in the AgentScout catalog, so there is nothing to put side by side.</p><ul class="fine">${rs.map((r) => `<li>${esc(r.repo)}: <a href="/check/?repo=${encodeURIComponent(r.repo)}">check its code</a></li>`).join('')}</ul><p class="fine">You can <a href="/#browse">search the catalog</a> for similar repos.</p></div></section>`;
+      const fields = [
+        ['Kind', (r) => (r.kind === 'skill' ? '<span class="badge skill">Skill</span>' : r.kind === 'mcp-server' ? '<span class="badge mcp">MCP</span>' : '<span class="badge">Repo</span>')],
+        ['Fake look-alike', (r) => (r.fakeRepo ? `<b class="sev sev-high">${esc(r.fakeRepo.verdict)}</b><br>Do not install or download anything from it. ${esc(r.fakeRepo.signs.map((x) => x.sign).join(' · '))}` : 'No signs found')],
+        ['Description', (r) => esc(r.description || 'No description.')],
+        ['Stars', (r) => num(r.stars)],
+        ['Stars gained', (r) => (r.starsGained != null ? `${r.starsGained >= 0 ? '+' : ''}${num(r.starsGained)} in ${esc(r.overDays)} days` : '–')],
+        ['Created', (r) => esc(r.created || '–')],
+        ['Last commit', (r) => `${esc(r.lastCommit || '–')}${r.archived ? ' · <b>archived</b>' : ''}${r.stale ? ' · <b>no commit for over a year</b>' : ''}`],
+        ['Licence', (r) => esc(r.license)],
+        ['Works with', (r) => list(r.worksWith)],
+        ['Categories', (r) => (r.categories.length ? r.categories.map((x) => `<a class="badge" href="/c/${esc(x.id)}/">${esc(x.label)}</a>`).join(' ') : '–')],
+        ['Code check', (r) => (noCheck(r) ? 'Not checked yet' : `<span class="lvl lvl-${LV[r.codeCheck.level] ? r.codeCheck.level : 'none'}">${esc(r.codeCheck.result)}</span> ${num(r.codeCheck.findings)} finding${r.codeCheck.findings === 1 ? '' : 's'} (${esc(r.codeCheck.checkedAt)})${r.codeCheck.topChecks.length ? `<ul>${r.codeCheck.topChecks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`)],
+        ['What the code can do', (r) => (noCheck(r) ? '–' : list(r.codeCheck.canDo))],
+        ['Hooks that run by themselves', (r) => (noCheck(r) ? '–' : num(r.codeCheck.hooksThatRunByThemselves))],
+        ['Tools a skill asks for', (r) => (noCheck(r) || !r.codeCheck.asksForTools ? '–' : r.codeCheck.asksForTools.map((x) => `<code>${esc(x)}</code>`).join(', '))],
+        ['Live tools', (r) => (r.liveTools ? `${num(r.liveTools.count)}${r.liveTools.toolsLastChanged ? ` · changed ${esc(r.liveTools.toolsLastChanged)}` : ''}` : '–')],
+        ['MCP Registry', (r) => (r.inMcpRegistry ? 'Listed' : 'Not listed')],
+        ['Install steps from', (r) => (typeof r.install === 'string' ? 'None: likely fake' : esc({ registry: 'the MCP Registry', repo: 'the repo', template: 'a template' }[r.install.source] || r.install.source))],
+      ];
+      if (rs.some((r) => r.install?.checks)) fields.push(['Install checks', (r) => (r.install?.checks ? `${num(r.install.checks.count)}${r.install.checks.worst ? ` · worst: ${esc(r.install.checks.worst)}` : ''}` : '–')]);
+      const head = rs.map((r) => {
+        const [o, n] = String(r.repo).split('/');
+        const name = `<span class="own">${esc(o)}/</span>${esc(n)}`;
+        return `<th scope="col">${r.inCatalog ? `<a href="/t/${esc(r.repo)}/">${name}</a>` : `${name}<br><span class="fine">Not in the catalog. <a href="/check/?repo=${encodeURIComponent(r.repo)}">Check its code</a></span>`}</th>`;
+      }).join('');
+      const body = fields.map(([label, f]) => `<tr><th scope="row">${esc(label)}</th>${rs.map((r) => `<td>${r.inCatalog ? f(r) : '–'}</td>`).join('')}</tr>`).join('');
+      return `<section><div class="panel"><div class="cmp-wrap"><table class="cmp"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
+${d.differences.length ? `<h3 style="margin-top:18px">Differences</h3><ul class="fine">${d.differences.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+<p class="fine">${esc(d.note)}</p></div></section>`;
+    };
+    const run = async (repos) => {
+      status.className = 'status'; status.textContent = 'Comparing…'; out.innerHTML = '';
+      try {
+        const r = await fetch('/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'compare', arguments: { repos } } }) });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error.message);
+        const text = d.result?.content?.[0]?.text || '';
+        if (d.result?.isError) throw new Error(text);
+        const res = JSON.parse(text);
+        status.textContent = `Data from ${String(res.dataUpdated || '').slice(0, 10)}.`;
+        out.innerHTML = table(res);
+      } catch (e) {
+        status.className = 'status err'; status.textContent = e.message || 'The comparison failed. Try again in a minute.';
+      }
+    };
+    pf.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const repos = inputs.map((x) => x.value.trim()).filter(Boolean);
+      history.replaceState(null, '', `/compare/?repos=${repos.map((x) => encodeURIComponent(x).replace(/%2F/gi, '/')).join(',')}`);
+      run(repos);
+    });
+    const qs = new URLSearchParams(location.search);
+    const start = (qs.get('repos') ? qs.get('repos').split(',') : qs.getAll('r')).map((x) => x.trim()).filter(Boolean).slice(0, 4);
+    start.forEach((v, i) => { inputs[i].value = v; });
+    if (start.length >= 2) run(start);
+    else if (start.length === 1) { inputs[1].focus(); status.textContent = `Add 1 to 3 more repos to compare with ${start[0]}.`; }
   }
 })();

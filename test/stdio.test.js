@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TOOLS } from '../lib/mcp.js';
 
 const BIN = fileURLToPath(new URL('../bin/stdio.mjs', import.meta.url));
 
@@ -22,7 +23,7 @@ test('stdio: initialize, a notification, tools/list and a tool call, one answer 
   const byId = Object.fromEntries(lines.map((l) => [l.id, l]));
   assert.equal(lines.length, 4); // no answer to the notification
   assert.equal(byId[1].result.serverInfo.name, 'agentscout');
-  assert.equal(byId[2].result.tools.length, 5);
+  assert.equal(byId[2].result.tools.length, TOOLS.length);
   assert.ok(!byId[3].result.isError);
   assert.equal(byId.null.error.code, -32700);
 });

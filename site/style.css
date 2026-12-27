@@ -227,3 +227,15 @@ p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .install-checks { margin: 14px 0; }
 .install-checks ul { margin: 4px 0 10px; padding-left: 20px; }
 .install-checks .why { display: block; color: var(--ink-2); margin-top: 2px; }
+
+/* categories and compare */
+a.badge { text-decoration: none; } a.badge:hover, a.badge[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.cmp-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 18px 0 8px; }
+.cmp-form input { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); color: var(--ink); min-width: 0; }
+.cmp-wrap { overflow-x: auto; }
+.cmp th[scope="row"] { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); white-space: nowrap; }
+.cmp td { min-width: 180px; overflow-wrap: anywhere; }
+.cmp ul { margin: 0; padding-left: 18px; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.cmp thead th { border-top: 0; font-size: 15px; }

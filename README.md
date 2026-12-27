@@ -28,6 +28,8 @@ AgentScout runs every day and keeps three things GitHub doesn't show you:
 - **What's in the code.** Pattern checks for tool poisoning, invisible Unicode, keys committed in the code, install scripts and `curl | sh`, with a link to every line. Next to the install command you see the date and the GitHub commit the check read. The check reads the repo's source, not the npm or PyPI package: the two usually match, but that is not guaranteed.
 - **The real tool list.** For hosted servers, AgentScout connects like an MCP client and asks for their tools (it never calls one), so you see exactly what your model will be told, and those descriptions get checked too.
 - **Works with.** Which agents an item is made for (Claude Code, Codex, Cursor, Gemini CLI, any MCP client), only from what the repo shows: plugin and extension files, SKILL.md folders, GitHub topics, a README that names Codex. Each label says what was seen. Filter by it on the site or with `search_tools`' `works_with`.
+- **Categories.** 13 [categories](https://scout.solutionwing.pk/c/) (databases, browser automation, web search, GitHub, documents, cloud, memory, design, data, messaging, business apps, security, coding tools), from words in the name, description, topics and live tool names; short words such as "ui" or "git" count only in the name, topics or tool names. A repo can be in several or none. It says which words were seen, not how good a tool is. Each has a page (rising, new this month, most starred) and `search_tools` takes `category`.
+- **Compare.** [Put 2 to 4 repos side by side](https://scout.solutionwing.pk/compare/): stars and growth, last commit, licence, works with, categories, the code check, hooks, live tools, the MCP Registry listing and fake-repo signs, plus a list of plain differences. Facts only: it never picks a winner. The page and the `compare` tool give the same answer.
 
 And it's an **MCP server**, so your agent can ask it directly.
 
@@ -86,11 +88,12 @@ Then ask:
 
 | Tool | What it does |
 |---|---|
-| `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings or made for one agent. |
+| `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings, in one category or made for one agent. |
 | `whats_new` | Repos created in the last N days, most starred first, with GitHub's totals for the week. |
 | `trending` | Most stars gained per day over the last measured week. |
 | `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, the check result with the commit it read, the Claude Code hooks that run by themselves, the tools a skill asks for, and the changes seen in a hosted server's tool list. |
 | `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. Lists the hooks that run by themselves (`runsAutomatically`), the tools a skill asks for, and for hosted servers the tool changes seen (`liveToolChanges`). |
+| `compare` | 2 to 4 repos side by side, as facts (stars, last commit, licence, categories, code check, hooks, live tools, MCP Registry, fake-repo signs), with a list of plain differences. Never picks a winner. |
 
 Prompts (`prompts/list`, `prompts/get`): `check-before-install` (repo), `find-mcp-server` (task, agent), `audit-my-setup`, `review-plugin-hooks` and `whats-new-for-my-stack` (stack), the same steps as the plugin's skills. Claude Code lists them as `/agentscout:<name> (MCP)`.
 
