@@ -6,7 +6,8 @@
 // server reads the country and city from its host's headers and keeps only daily totals). Nothing is kept between
 // visits (sessionStorage only, to tell a new visit and a bounce).
 // Nothing is sent when the browser asks not to be tracked (Global Privacy Control, Do Not Track), when it is driven by
-// automation (navigator.webdriver), or when counting was turned off for this browser: open the site once with
+// automation (navigator.webdriver), when the page is shown inside another page (a live preview in a frame, as on
+// www.solutionwing.pk's Our work), or when counting was turned off for this browser: open the site once with
 // ?sw-nocount=1 (?sw-nocount=0 counts it again).
 (() => {
   const EP = 'https://www.solutionwing.pk/api/site?op=v';
@@ -24,8 +25,9 @@
     }
   } catch { /* old browser */ }
 
+  const framed = () => { try { return window.top !== window.self; } catch { return true; } };
   const off = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1'
-    || navigator.webdriver === true || ls('sw-nocount') === '1';
+    || navigator.webdriver === true || ls('sw-nocount') === '1' || framed();
   if (off) return;
 
   const send = (body) => {
