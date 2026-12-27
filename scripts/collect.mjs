@@ -92,7 +92,7 @@ const history = measured.length ? addDay(prevHistory, today, measured) : prevHis
 // ---- 4. code checks
 const scans = { ...prevScans };
 // repos with any sign of a fake look-alike are checked first, so the README check reaches them soon
-const suspect = findLures([...items.values()], (it) => scans[it.repo.toLowerCase()], { any: true });
+const suspect = findLures([...items.values()], (it) => scans[it.repo.toLowerCase()], { any: true, now });
 const need = (it) => {
   const s = scans[it.repo.toLowerCase()];
   if (suspect.has(it.repo.toLowerCase()) && (!s || s.v !== SCAN_VERSION || s.pushed !== it.pushed)) return -1;

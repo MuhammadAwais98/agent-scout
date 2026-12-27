@@ -70,3 +70,43 @@ test('the catalog leaves fakes out of every list and says so on details', () => 
   const live = item('d/Fake-tool', '2026-12-21', 249);
   assert.ok(c.lureFor(live, null));
 });
+
+test('a new repo named like a well-known project under another account gets the weak "copy-name" sign', () => {
+  const now = '2026-12-27T00:00:00Z';
+  const m = findLures([item('Forgta/guidance-ai', '2026-12-22', 426), item('x1/Gpt_Researcher', '2026-12-01', 5)], () => null, { now, any: true });
+  assert.deepEqual(m.get('forgta/guidance-ai').signs.map((s) => s.id), ['copy-name']);
+  assert.equal(m.get('forgta/guidance-ai').signs[0].strong, false);
+  assert.ok(m.has('x1/gpt_researcher'), 'case and - _ do not matter');
+  // weak: alone it does not mark the repo
+  assert.equal(findLures([item('Forgta/guidance-ai', '2026-12-22', 426)], () => null, { now }).size, 0);
+  // with a second weak sign it does
+  const scans = { 'Forgta/guidance-ai': { findings: [{ r: 'zero-width', s: 'low', f: 'README.md', l: 3 }] } };
+  const two = findLures([item('Forgta/guidance-ai', '2026-12-22', 426)], (it) => scans[it.repo], { now });
+  assert.deepEqual(two.get('forgta/guidance-ai').signs.map((s) => s.id).sort(), ['copy-name', 'readme-hidden']);
+  assert.equal(two.get('forgta/guidance-ai').campaign.label, 'Other repos with two weak signs');
+});
+
+test('copy-name: popular catalog repos count as well-known, common words do not', () => {
+  const now = '2026-12-27T00:00:00Z';
+  const real = item('morluto/rea', '2026-04-14', 511933);
+  const copy = item('binkljinokef/rea', '2026-12-18', 502);
+  const m = findLures([real, copy], () => null, { now, any: true });
+  assert.match(m.get('binkljinokef/rea').signs[0].text, /morluto\/rea/);
+  assert.ok(!m.has('morluto/rea'), 'the original itself');
+  // "agent-skills", "skills", "mcp-server" are words many honest repos use
+  const generic = [item('agentskills/agentskills', '2025-12-16', 28450), item('anthropics/skills', '2025-09-22', 212603), item('nestjs/agent-skills', '2026-11-20', 197), item('xurxodev/skills', '2026-12-23', 9)];
+  assert.equal(findLures(generic, () => null, { now, any: true }).size, 0);
+  // two popular projects with one name are both real
+  assert.equal(findLures([item('a/zotero-thing', '2026-10-01', 20000), item('b/zotero-thing', '2026-11-01', 15000)], () => null, { now, any: true }).size, 0);
+});
+
+test('copy-name false positives: the real org, forks, old repos, mirrors that say so', () => {
+  const now = '2026-12-27T00:00:00Z';
+  const none = (list) => assert.equal(findLures(list, () => null, { now, any: true }).size, 0);
+  none([item('microsoft/playwright-mcp', '2026-12-01', 30000)]); // the project's own account
+  none([item('someone/playwright-mcp', '2026-12-01', 3, { fork: true })]); // a fork
+  none([item('someone/milvus', '2024-01-01', 40)]); // older than 180 days
+  none([item('someone/langchain', '2026-12-01', 4, { desc: 'Mirror of langchain-ai/langchain for offline use' })]);
+  none([item('someone/ollama', '2026-12-01', 4, { desc: 'Unofficial port of Ollama to Zig' })]);
+  none([item('dev/inspector', '2026-12-18', 300)]); // a common word is not a copy
+});
