@@ -15,6 +15,7 @@ import { changeText } from '../lib/toolwatch.js';
 import { INSTALL_RULES, PROVENANCE_NOTE } from '../lib/consistency.js';
 import { PROMPTS } from '../lib/prompts.js';
 import { VULN_NOTE } from '../lib/vulns.js';
+import { ACCESS_RULES, NEEDS } from '../lib/access.js';
 import { badgeMarkdown, badgeSvg, badgeValue, feedXml } from '../lib/badge.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 
@@ -290,6 +291,21 @@ function vulnsHtml(list, scope) {
 `;
 }
 
+/** What the code can touch, and where that is more than its job needs (access.js). */
+const ACCESS_NOTE = 'A hint for a person, not a verdict: the capability can sit in a build script or an optional feature. Only your client (permissions, a sandbox, a container) can limit what a server or skill actually does.';
+function accessHtml(it, v) {
+  const a = v.access;
+  if (!a) return '';
+  const ref = v.safety?.checked?.commit || encodeURIComponent(it.branch || 'HEAD');
+  const line = (w) => { const m = String(w || '').match(/^(.*):(\d+)$/); return m ? ` <a href="https://github.com/${esc(it.repo)}/blob/${esc(ref)}/${m[1].split('/').map(encodeURIComponent).join('/')}#L${m[2]}" rel="nofollow noopener"><code>${esc(w)}</code></a>` : ''; };
+  const can = a.canDo.length ? `<ul class="fine">${a.canDo.map((c) => `<li>${esc(c.label)}${c.where ? `: first seen at${line(c.where)}` : ''}</li>`).join('')}</ul>` : '<p class="fine">The code check found no code that runs shell commands, writes or deletes files, talks to the network or drives a browser.</p>';
+  const job = v.categories.length ? `<p class="fine">Its job, from its description, topics and tool names: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')}</p>` : '<p class="fine">Its description, topics and tool names put it in no category, so its access is not compared with a job.</p>';
+  const sev = (s) => (s === 'note' ? '<span class="badge">note</span>' : `<span class="sev sev-${esc(s)}">${esc(s)}</span>`);
+  const checks = a.checks.length ? `<ul class="fine">${a.checks.map((x) => `<li>${sev(x.s)} <b>${esc(x.title)}.</b> ${esc(x.text)}<span class="why">${esc(x.why)}</span></li>`).join('')}</ul>` : (v.categories.length || v.liveTools?.ok || v.kind === 'skill' ? '<p class="fine">Nothing it can do is more than its job usually needs.</p>' : '');
+  return `<section id="access"><h2>What it can touch</h2><div class="panel install-checks" style="margin-top:12px">${can}${job}${checks}<p class="fine">${esc(ACCESS_NOTE)} <a href="/about/#access">How this is worked out</a></p></div></section>
+`;
+}
+
 /** The README badge for the repo's owner, with the Markdown to copy. */
 function badgeHtml(repo, v) {
   const b = badgeValue({ level: v.safety?.level, at: v.safety?.scanned });
@@ -345,7 +361,7 @@ ${v.topics.length ? `<p class="fine">Topics: ${v.topics.map((t) => esc(t)).join(
 ${toolsHtml(v)}
 <section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${v.lure ? '<p class="note warn">No install steps: this repo looks like a fake look-alike. Do not install or download anything from it.</p>' : installHtml(v)}</div></section>
 <section id="check"><h2>Code check</h2><div class="panel" style="margin-top:12px">${safetyHtml(v)}</div></section>
-${v.lure ? '' : badgeHtml(it.repo, v)}</div>`,
+${v.lure ? '' : accessHtml(it, v)}${v.lure ? '' : badgeHtml(it.repo, v)}</div>`,
   }), { sitemap: !v.lure });
   // the README badge: what the last code check found and on which day, rebuilt every day
   emit(`/badge/${it.repo}.svg`, badgeSvg({ level: v.safety?.level, at: v.safety?.scanned, lure: !!v.lure }), { sitemap: false });
@@ -359,6 +375,8 @@ const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => R
 const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
 const flagged = c.installFlagged();
 const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
+const broad = c.accessFlagged();
+const accessRow = (it) => { const x = c.accessOf(it).filter((y) => y.s === 'low'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#access"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.text).join(' '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-low">low</span></span></li>`; };
 const vulnerable = c.vulnFlagged();
 const vulnCount = (it, s) => c.vulnsOf(it).filter((x) => x.severity === s).length;
 const vulnRow = (it) => { const x = c.vulnsOf(it); const hi = vulnCount(it, 'high'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#vulns"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(`${x.length} advisor${x.length === 1 ? 'y' : 'ies'}; worst ${vulnWhere(x[0])}: ${x[0].summary}`)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${hi ? 'high' : 'medium'}">${hi ? `${hi} high` : 'medium'}</span></span></li>`; };
@@ -374,6 +392,7 @@ emit('/safety/', layout({
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
 <p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
 <p class="fine">Each repo page also lists the Claude Code hooks that run by themselves (event and command), the tools a skill asks for in <code>allowed-tools</code> and how many scripts it ships. <a href="/about/#checks">Every check, in plain words</a></p></div>
+<section id="access"><div class="wrap"><div class="sec-head"><h2>Can do more than its job needs</h2><p>The code runs shell commands while its description, topics and tool names put it in categories that do not usually need that, or its live tools all say they are read-only while the code writes files or runs commands, or a skill that reviews asks for tools that change files. ${esc(ACCESS_NOTE)}</p></div>${broad.length ? `<ol class="rows plain">${broad.slice(0, 60).map(accessRow).join('')}</ol>${broad.length > 60 ? `<p class="fine">And ${num(broad.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found today.</p>'}</div></section>
 <section id="vulns"><div class="wrap"><div class="sec-head"><h2>Known vulnerabilities in the installed version</h2><p>The npm or PyPI package version the install command runs, or one of its dependencies, has a high or medium advisory in OSV.dev. ${esc(VULN_NOTE)}</p></div>${vulnerable.length ? `<ol class="rows plain">${vulnerable.slice(0, 60).map(vulnRow).join('')}</ol>${vulnerable.length > 60 ? `<p class="fine">And ${num(vulnerable.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found today.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Registry, package and repo disagree</h2><p>The install command comes from the official MCP Registry; the code check reads the repo. These repos have a package that names another source repo (medium), or a README, package file, server.json, skill name or marketplace that does not match.</p></div>${flagged.length ? `<ol class="rows plain">${flagged.slice(0, 60).map(flagRow).join('')}</ol>${flagged.length > 60 ? `<p class="fine">And ${num(flagged.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found yet. Each repo is compared when it is checked again.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Tool lists that changed</h2><p>Hosted servers whose tools (names, descriptions, parameters) changed in the last 30 days. A server can change what your model reads after you installed it.</p></div>${changed.length ? `<ol class="rows plain">${changed.slice(0, 40).map(changeRow).join('')}</ol>` : '<p class="empty">None seen yet. The watch compares the tools of each hosted server every day.</p>'}</div></section>
@@ -559,6 +578,10 @@ emit('/about/', layout({
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2 id="apps">Apps with MCP support</h2>
 <p>Many big apps and libraries carry the plain <code>mcp</code> GitHub topic because they can use MCP servers or offer one among many features (workflow tools, chat apps, agent frameworks). When nothing else says the repo is an MCP server (no "mcp" in its name, no "MCP" or "Model Context Protocol" in its description, no MCP-server topic, not in the MCP Registry, no live tool list, no server.json in the repo), AgentScout labels it "App with MCP" and leaves it out of the MCP server lists, rankings, counts and categories. Search still finds it, after the servers and skills. Today: ${num(S.apps)} repos.</p>
+<h2 id="access">What it can touch</h2>
+<p>The code check notes what a repo's code can do: run shell commands, write or delete files, talk to the network, drive a browser (each with the line where it was first seen). The repo page sets that against its job, from the <a href="#categories">categories</a> its description, topics and tool names give it, and shows where it can do more than that job usually needs:</p>
+<ul>${Object.values(ACCESS_RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
+<p>What each category usually needs: ${Object.entries(NEEDS).map(([id, caps]) => `${esc(categoryById(id)?.label || id)}: ${caps.map((x) => esc(CAPABILITIES[x].toLowerCase())).join(', ')}`).join('; ')}. Running shell commands outside those is low; the rest are notes. These never change the code check's level. ${esc(ACCESS_NOTE)}</p>
 <h2 id="vulns">Known vulnerabilities</h2>
 <p>For every npm and PyPI package of a registry entry, AgentScout asks <a href="https://osv.dev/" rel="noopener">OSV.dev</a> each day which advisories affect the version the install command runs (the version the registry pins, or npm's latest when it pins none) and every dependency of that version, as <a href=\"https://deps.dev/\" rel=\"noopener\">deps.dev</a> resolved them. The repo page shows each advisory with its severity and the fixed version. deps.dev has no dependency tree for some new versions; then only the package itself is looked up, and the page says so. ${esc(VULN_NOTE)}</p>
 <h2 id="badge">README badge and feed</h2>
