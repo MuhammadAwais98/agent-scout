@@ -1,4 +1,4 @@
-// AgentScout in the browser: the dark mode button, copy buttons, install tabs, the search on the home page, the live check and the compare table. Every page works
+// AgentScout in the browser (the dark mode button is theme.js): copy buttons, install tabs, the search on the home page, the live check and the compare table. Every page works
 // without this file; it only adds to it.
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -7,25 +7,6 @@
   const LEVELS = { c: ['clean', 'No issues found'], r: ['review', 'Review suggested'], a: ['attention', 'Needs attention'] };
   const hue = (o) => { let h = 0; for (const ch of String(o).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
   const avatar = (repo) => { const o = String(repo).split('/')[0] || '?'; return `<span class="av" style="--h:${hue(o)}" aria-hidden="true">${esc(o.replace(/[^a-z0-9]/gi, '').charAt(0) || '?')}</span>`; };
-
-  // ---- dark mode: follows the system until the button is pressed, then the choice is kept (localStorage)
-  const root = document.documentElement;
-  let saved = null;
-  try { saved = localStorage.getItem('theme'); } catch { saved = null; }
-  if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
-  const themeBtn = document.getElementById('theme');
-  if (themeBtn) {
-    const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-    const sync = () => { const d = isDark(); themeBtn.setAttribute('aria-pressed', String(d)); themeBtn.title = d ? 'Light mode' : 'Dark mode'; };
-    themeBtn.hidden = false; sync();
-    themeBtn.addEventListener('click', () => {
-      const next = isDark() ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try { localStorage.setItem('theme', next); } catch { /* private mode: this page only */ }
-      sync();
-    });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', sync);
-  }
 
   // ---- install commands: one tab per client when there are several (without this script they are all shown)
   document.querySelectorAll('.steps[data-tabs]').forEach((box, n) => {

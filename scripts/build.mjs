@@ -79,6 +79,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <link rel="alternate" type="application/atom+xml" title="AgentScout: fakes, tool list changes and package changes" href="/feed.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CSS}</style>
+<script src="/assets/theme.js?v=${VERSION}"></script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -609,6 +610,7 @@ emit('/privacy/', layout({
 <p class="lead">AgentScout has no accounts and no cookies. It does not ask who you are, and page visits are counted only as anonymous daily totals, never with your IP address, a cookie or any id of a person.</p>
 <h2>Page visits</h2>
 <p>The pages of this site load SolutionWing's own visit counter (<code>/count.js</code>). It sends <code>www.solutionwing.pk</code> the page, the referring site, whether the screen is a phone, tablet or desktop, and roughly how long the page stayed open and how far it was scrolled. The server adds the country and city from its host's headers and keeps only daily totals: never the IP address, a cookie, any id of a person, or anything you type. Nothing is counted when your browser sends Do Not Track or Global Privacy Control.</p>
+<p>A light or dark choice, if you make one, is kept only in your browser and never sent.</p>
 <h2>The MCP server and the API</h2>
 <p>MCP tool calls and API requests are not counted: the counter runs only in the site's pages. A request to <code>${esc(MCP_URL)}</code> or <code>/api/scan</code> is answered from public data and then forgotten: AgentScout does not write requests, tool arguments or IP addresses to any log or database. It needs no key, so there is no credential to keep.</p>
 <p>When you check a repo that is not in the catalog, AgentScout reads that public repo from GitHub. The result is kept in memory for up to 6 hours so the same repo is not read twice, and is gone when the server restarts. It holds only the repo's public data, never anything about who asked.</p>
@@ -618,7 +620,7 @@ emit('/privacy/', layout({
 <p>Everything AgentScout shows comes from public GitHub repos and the public MCP Registry. A secret found in a repo is never copied: only its file and line are shown. To have a repo removed or a finding corrected, <a href="https://github.com/MuhammadAwais98/agent-scout/issues">open an issue</a>.</p>
 <h2>Contact</h2>
 <p>AgentScout is run by <a href="https://www.solutionwing.pk/">SolutionWing</a>. Questions: <a href="https://github.com/MuhammadAwais98/agent-scout/issues">GitHub issues</a>.</p>
-<p class="fine">Last updated 2026-12-26.</p>
+<p class="fine">Last updated 2026-12-27.</p>
 </div>`,
 }));
 
@@ -712,6 +714,8 @@ writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 cpSync(join(ROOT, 'site', 'style.css'), join(OUT, 'assets', 'style.css'));
 cpSync(join(ROOT, 'site', 'app.js'), join(OUT, 'assets', 'app.js'));
+// light or dark: in <head> without defer, so a saved choice is applied before the page is drawn (a few hundred bytes, sends nothing)
+cpSync(join(ROOT, 'site', 'theme.js'), join(OUT, 'assets', 'theme.js'));
 cpSync(join(ROOT, 'site', 'logo.svg'), join(OUT, 'assets', 'logo.svg'));
 // SolutionWing's visit counter, the same file on every SolutionWing site (anonymous daily totals; see /privacy/)
 cpSync(join(ROOT, 'site', 'count.js'), join(OUT, 'count.js'));

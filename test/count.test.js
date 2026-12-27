@@ -36,3 +36,19 @@ test('the stylesheet is inlined in every built page (no render-blocking request)
   });
   assert.deepEqual(bad, []);
 });
+
+test('the light/dark script: one small file in <head> on every page, copied as is, that sends nothing', () => {
+  // runs after the build of the first test in this file
+  const dist = join(ROOT, 'dist');
+  const src = readFileSync(join(ROOT, 'site', 'theme.js'), 'utf8');
+  assert.equal(readFileSync(join(dist, 'assets', 'theme.js'), 'utf8'), src);
+  assert.ok(src.length < 2500, `theme.js is ${src.length} bytes`);
+  assert.doesNotMatch(src, /fetch|sendBeacon|XMLHttpRequest|WebSocket|https?:\/\//);
+  const html = readdirSync(dist, { recursive: true }).filter((f) => String(f).endsWith('.html'));
+  const bad = html.filter((f) => {
+    const h = readFileSync(join(dist, f), 'utf8');
+    const head = h.slice(0, h.indexOf('</head>'));
+    return (head.match(/<script src="\/assets\/theme\.js\?v=\w+"><\/script>/g) || []).length !== 1 || !/<button type="button" class="theme" id="theme" hidden/.test(h);
+  });
+  assert.deepEqual(bad, []);
+});
