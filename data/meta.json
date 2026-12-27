@@ -1,56 +1,47 @@
 {
   "v": 1,
-  "updated": "2026-12-27T12:02:59.429Z",
-  "ran": "2026-12-27T12:02:59.429Z",
+  "updated": "2026-12-27T12:24:16.145Z",
+  "ran": "2026-12-27T12:24:16.145Z",
   "totals": {
     "newMcp": {
-      "v": 4190,
-      "at": "2026-12-27T12:03:36.003Z",
+      "v": 4207,
+      "at": "2026-12-27T12:24:52.652Z",
       "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-20"
     },
     "newSkills": {
-      "v": 5487,
-      "at": "2026-12-27T12:03:44.669Z",
+      "v": 5502,
+      "at": "2026-12-27T12:25:00.677Z",
       "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-20"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-27T12:04:24.249Z",
-    "startedAt": "2026-12-27T12:04:24.249Z",
-    "servers": 46606,
+    "syncedAt": "2026-12-27T12:25:55.765Z",
+    "startedAt": "2026-12-27T12:25:55.765Z",
+    "servers": 46611,
     "pages": 3
   },
   "counts": {
-    "items": 2041,
-    "scans": 1767,
-    "inRegistry": 300,
-    "untrustedRegistry": 15,
-    "liveTools": 36,
+    "items": 2384,
+    "scans": 1987,
+    "inRegistry": 343,
+    "untrustedRegistry": 22,
+    "liveTools": 38,
     "historyDays": 6
   },
   "run": {
-    "seconds": 156,
-    "searches": "19/19",
-    "known": 15,
-    "apiCalls": 254,
-    "filesRead": 5660,
-    "checks": 218,
+    "seconds": 160,
+    "searches": "24/24",
+    "known": 3,
+    "apiCalls": 248,
+    "filesRead": 5213,
+    "checks": 220,
     "limited": {
       "core": false,
       "search": false
     }
   },
-  "errors": [
-    {
-      "what": "tree Beaconfirewall/beacon",
-      "error": "HTTP 404"
-    },
-    {
-      "what": "tree oxxxymiron4308/telegram-automation-tco-benchmark",
-      "error": "HTTP 404"
-    }
-  ],
-  "errorCount": 2
+  "errors": [],
+  "errorCount": 0
 }
