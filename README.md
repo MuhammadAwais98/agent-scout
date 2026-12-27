@@ -147,6 +147,8 @@ For npm packages AgentScout also reads npm's provenance statement (which repo an
 
 Big apps and libraries that only carry the plain `mcp` topic (n8n, open-webui, LocalAI) are shown as "App with MCP support", not as MCP servers, unless the MCP Registry, a live tool list or a server.json in the repo shows a server: they stay out of the MCP server lists, rankings and counts, and search still finds them.
 
+Known vulnerabilities: every day, for each npm and PyPI package of a registry entry, its dependency tree comes from [deps.dev](https://deps.dev/) (as deps.dev resolved it for that version) and one [OSV.dev](https://osv.dev/) batch query covers the package and all its dependencies; the repo page lists each advisory with its severity and fixed version, and /safety/ lists the repos with a high or medium one. deps.dev has no tree for some new versions; then only the package is looked up, and the page says so.
+
 Each repo has a README badge (`/badge/owner/name.svg`: what the last code check found and on which day, never "safe") and the site has an Atom feed (`/feed.xml`: likely fakes, tool list changes, npm packages built elsewhere or with new maintainers, the week's new repos).
 
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.

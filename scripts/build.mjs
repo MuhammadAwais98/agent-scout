@@ -14,6 +14,7 @@ import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
 import { INSTALL_RULES, PROVENANCE_NOTE } from '../lib/consistency.js';
 import { PROMPTS } from '../lib/prompts.js';
+import { VULN_NOTE } from '../lib/vulns.js';
 import { badgeMarkdown, badgeSvg, badgeValue, feedXml } from '../lib/badge.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 
@@ -262,6 +263,17 @@ function installChecksHtml(list, compared) {
 `;
 }
 
+/** Known advisories (OSV.dev) for the package version the install command runs. */
+const vulnWhere = (x) => (x.dep ? `in ${x.dep.direct ? 'its dependency' : 'an indirect dependency'} ${x.dep.name} ${x.dep.version} (of ${x.package} ${x.version})` : `in ${x.package} ${x.version}`);
+const scopeText = (scope) => scope.map((s) => `${s.package} ${s.version}${s.tree ? ` and its ${num(s.depCount || 0)} dependencies` : ' (deps.dev has no dependency tree for this version, so only the package)'}`).join('; ');
+function vulnsHtml(list, scope) {
+  if (!list?.length) return scope?.length ? `<p class="fine" id="vulns"><b>Known vulnerabilities:</b> OSV.dev lists none for ${esc(scopeText(scope))}, on ${esc(String(scope[0].at || '').slice(0, 10))}. This does not mean they are safe.</p>
+` : '';
+  const sev = (s) => (s === 'unknown' ? '<span class="badge">severity not given</span>' : `<span class="sev sev-${esc(s)}">${esc(s)}</span>`);
+  return `<div class="install-checks" id="vulns"><h3>Known vulnerabilities in this version</h3><ul class="fine">${list.slice(0, 12).map((x) => `<li>${sev(x.severity)} <a href="${esc(x.link)}" rel="nofollow noopener">${esc(x.id)}</a>${x.cve ? ` (${esc(x.cve)})` : ''} ${esc(vulnWhere(x))}: ${esc((x.summary || 'No summary').replace(/([^.!?])$/, '$1.'))}${x.fixed.length ? ` Fixed in ${esc(x.fixed.join(', '))}.` : ' No fixed version listed.'}</li>`).join('')}</ul>${list.length > 12 ? `<p class="fine">And ${num(list.length - 12)} more on OSV.dev.</p>` : ''}<p class="fine why">Looked up: ${esc(scopeText(scope || []))}. ${esc(VULN_NOTE)}</p></div>
+`;
+}
+
 /** The README badge for the repo's owner, with the Markdown to copy. */
 function badgeHtml(repo, v) {
   const b = badgeValue({ level: v.safety?.level, at: v.safety?.scanned });
@@ -277,7 +289,7 @@ function installHtml(v) {
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
 <div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
 ${checkLine(v)}
-${installChecksHtml(ins.checks, ins.compared)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
+${installChecksHtml(ins.checks, ins.compared)}${vulnsHtml(ins.vulns, ins.vulnScope)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
 ` : ""}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
@@ -331,6 +343,9 @@ const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => R
 const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
 const flagged = c.installFlagged();
 const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
+const vulnerable = c.vulnFlagged();
+const vulnCount = (it, s) => c.vulnsOf(it).filter((x) => x.severity === s).length;
+const vulnRow = (it) => { const x = c.vulnsOf(it); const hi = vulnCount(it, 'high'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#vulns"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(`${x.length} advisor${x.length === 1 ? 'y' : 'ies'}; worst ${vulnWhere(x[0])}: ${x[0].summary}`)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${hi ? 'high' : 'medium'}">${hi ? `${hi} high` : 'medium'}</span></span></li>`; };
 const changed = c.toolChanges({ days: 30 });
 const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
 const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
@@ -343,6 +358,7 @@ emit('/safety/', layout({
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
 <p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
 <p class="fine">Each repo page also lists the Claude Code hooks that run by themselves (event and command), the tools a skill asks for in <code>allowed-tools</code> and how many scripts it ships. <a href="/about/#checks">Every check, in plain words</a></p></div>
+<section id="vulns"><div class="wrap"><div class="sec-head"><h2>Known vulnerabilities in the installed version</h2><p>The npm or PyPI package version the install command runs, or one of its dependencies, has a high or medium advisory in OSV.dev. ${esc(VULN_NOTE)}</p></div>${vulnerable.length ? `<ol class="rows plain">${vulnerable.slice(0, 60).map(vulnRow).join('')}</ol>${vulnerable.length > 60 ? `<p class="fine">And ${num(vulnerable.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found today.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Registry, package and repo disagree</h2><p>The install command comes from the official MCP Registry; the code check reads the repo. These repos have a package that names another source repo (medium), or a README, package file, server.json, skill name or marketplace that does not match.</p></div>${flagged.length ? `<ol class="rows plain">${flagged.slice(0, 60).map(flagRow).join('')}</ol>${flagged.length > 60 ? `<p class="fine">And ${num(flagged.length - 60)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None found yet. Each repo is compared when it is checked again.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Tool lists that changed</h2><p>Hosted servers whose tools (names, descriptions, parameters) changed in the last 30 days. A server can change what your model reads after you installed it.</p></div>${changed.length ? `<ol class="rows plain">${changed.slice(0, 40).map(changeRow).join('')}</ol>` : '<p class="empty">None seen yet. The watch compares the tools of each hosted server every day.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
@@ -526,6 +542,8 @@ emit('/about/', layout({
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2 id="apps">Apps with MCP support</h2>
 <p>Many big apps and libraries carry the plain <code>mcp</code> GitHub topic because they can use MCP servers or offer one among many features (workflow tools, chat apps, agent frameworks). When nothing else says the repo is an MCP server (no "mcp" in its name, no "MCP" or "Model Context Protocol" in its description, no MCP-server topic, not in the MCP Registry, no live tool list, no server.json in the repo), AgentScout labels it "App with MCP" and leaves it out of the MCP server lists, rankings, counts and categories. Search still finds it, after the servers and skills. Today: ${num(S.apps)} repos.</p>
+<h2 id="vulns">Known vulnerabilities</h2>
+<p>For every npm and PyPI package of a registry entry, AgentScout asks <a href="https://osv.dev/" rel="noopener">OSV.dev</a> each day which advisories affect the version the install command runs (the version the registry pins, or npm's latest when it pins none) and every dependency of that version, as <a href=\"https://deps.dev/\" rel=\"noopener\">deps.dev</a> resolved them. The repo page shows each advisory with its severity and the fixed version. deps.dev has no dependency tree for some new versions; then only the package itself is looked up, and the page says so. ${esc(VULN_NOTE)}</p>
 <h2 id="badge">README badge and feed</h2>
 <p>Every repo page has a badge its owner can put in the README: <code>/badge/owner/name.svg</code> shows what the last code check found and on which day ("no issues found", "review suggested", "needs attention" or "not checked yet"; "likely fake repo" for a fake). It is rebuilt every day and never says "safe". The <a href="/feed.xml">Atom feed</a> lists likely fake look-alike repos, hosted servers whose tool list changed, npm packages built from another repo or with new maintainers, and the week's new MCP servers and skills.</p>
 <h2 id="categories">Categories</h2>

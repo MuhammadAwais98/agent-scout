@@ -16,6 +16,7 @@ import { findLures } from '../lib/lure.js';
 import { probe } from '../lib/probe.js';
 import { trackChanges } from '../lib/toolwatch.js';
 import { packageSources } from '../lib/consistency.js';
+import { knownVulns } from '../lib/vulns.js';
 import { syncRegistry, trusted } from '../lib/registry.js';
 import { SCAN_VERSION, scanRepo } from '../lib/scan.js';
 import { DAY, pool, ymd } from '../lib/util.js';
@@ -139,6 +140,10 @@ await pool(Object.entries(registry), 6, async ([k, e]) => {
 // not asked today (out of time): keep yesterday's answers
 for (const [k, e] of Object.entries(registry)) if (!e.src && prevRegistry[k]?.src) registry[k] = { ...e, src: prevRegistry[k].src };
 log(`package sources: ${srcAsked} registry entries with an npm or PyPI package`);
+// known vulnerabilities in the package version the command runs (OSV.dev, one batch query; vulns.js)
+const prevVulns = Object.fromEntries(Object.entries(prevRegistry).filter(([, e]) => e.vulns).map(([k, e]) => [k, e.vulns]));
+const vulns = await knownVulns(registry, prevVulns, { log });
+for (const [k, v] of Object.entries(vulns)) if (registry[k]) registry[k] = { ...registry[k], vulns: v };
 
 const probes = [];
 for (const [k, e] of Object.entries(registry)) {
