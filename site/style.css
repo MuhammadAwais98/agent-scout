@@ -221,3 +221,6 @@ p code, .note code, .sec-head code { overflow-wrap: anywhere; }
 .alert-title { color: var(--bad); font-weight: 700; font-size: 1.05em; }
 .alert-line { border-left: 3px solid var(--bad); }
 .badge.badb { background: var(--bad-bg); color: var(--bad); }
+.changes { margin: 14px 0; }
+.changes ul { margin: 4px 0 10px; padding-left: 20px; }
+.changes details { margin-top: 4px; }

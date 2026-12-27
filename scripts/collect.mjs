@@ -14,6 +14,7 @@ import { makeGitHub } from '../lib/github.js';
 import { addDay } from '../lib/history.js';
 import { findLures } from '../lib/lure.js';
 import { probe } from '../lib/probe.js';
+import { trackChanges } from '../lib/toolwatch.js';
 import { syncRegistry, trusted } from '../lib/registry.js';
 import { SCAN_VERSION, scanRepo } from '../lib/scan.js';
 import { DAY, pool, ymd } from '../lib/util.js';
@@ -136,9 +137,10 @@ log(`tools: ${probes.length} hosted servers to ask (${untrusted} registry entrie
 await pool(probes, 6, async ([k, url]) => {
   const p = await probe(url);
   // keep the last good list when a server is down today, and say when it was taken
-  tools[k] = p.ok || !prevTools[k]?.ok ? p : { ...prevTools[k], lastTry: { at: p.at, error: p.error } };
+  // and compare today's tools with the last list (the last 10 changes are kept)
+  tools[k] = p.ok ? trackChanges(prevTools[k], p) : !prevTools[k]?.ok ? p : { ...prevTools[k], lastTry: { at: p.at, error: p.error } };
 }, () => Date.now() > deadline);
-log(`tools: ${Object.values(tools).filter((t) => t.ok).length} answered, ${Object.values(tools).reduce((n, t) => n + (t.count || 0), 0)} tools`);
+log(`tools: ${Object.values(tools).filter((t) => t.ok).length} answered, ${Object.values(tools).reduce((n, t) => n + (t.count || 0), 0)} tools, ${Object.values(tools).filter((t) => t.changes?.[0]?.at === t.at).length} changed today`);
 
 // ---- 6. write
 const keys = new Set(items.keys());

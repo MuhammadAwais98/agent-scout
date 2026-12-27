@@ -70,8 +70,8 @@ Then ask:
 | `search_tools` | Find MCP servers and skills for a task. Sort by rising, stars, new or latest commit, optionally only ones with no findings or made for one agent. |
 | `whats_new` | Repos created in the last N days, most starred first, with GitHub's totals for the week. |
 | `trending` | Most stars gained per day over the last measured week. |
-| `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, and the check result with the commit it read. |
-| `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. |
+| `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, the check result with the commit it read, the Claude Code hooks that run by themselves, the tools a skill asks for, and the changes seen in a hosted server's tool list. |
+| `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. Lists the hooks that run by themselves (`runsAutomatically`), the tools a skill asks for, and for hosted servers the tool changes seen (`liveToolChanges`). |
 
 ## What the code check looks for
 
@@ -85,9 +85,15 @@ Then ask:
 | Runs a script when installed | npm `preinstall` / `install` / `postinstall`. |
 | Downloads and runs a script | `curl … \| sh`, `iwr … \| iex`. |
 | Decodes and runs hidden code | `eval(atob(…))`, `exec(base64.b64decode(…))`. |
+| A hook downloads and runs a script | A Claude Code hook runs by itself (SessionStart, PreToolUse…) without asking. The scripts a hook runs are read too. |
+| A hook touches keys or credentials | A hook that names `~/.ssh`, cloud credentials or browser data. |
+| A hook uses the network on every prompt or tool call | UserPromptSubmit / PreToolUse / PostToolUse hooks see your work; this one also talks to the network. |
+| Skill asks for unrestricted Bash | `allowed-tools: Bash` with no limit lets the agent run any command without asking while the skill is in use. |
 | Download outside the repo | A README that sends you to a program on Dropbox, MEGA, a link shortener, or a "Get it for Windows 10/11" page, instead of the repo's releases. |
 
-It also notes what the code *can* do (run shell commands, write files, use the network, drive a browser). Those aren't findings, just what you're handing your agent.
+It also notes what the code *can* do (run shell commands, write files, use the network, drive a browser). Those aren't findings, just what you're handing your agent. Each repo page also lists the Claude Code hooks it ships (event, command, line), the tools its skills ask for in `allowed-tools`, and how many scripts they ship.
+
+**Tool change watch.** A hosted MCP server can change its tools after you install it: a harmless description today, new instructions next week. Every day AgentScout keeps a short hash of what a model reads about each tool (name, description, parameters, hints) and compares it with the day before. A change is listed on the repo page (the last 10, with what a changed description said before, and whether the checks now flag it) and on [Code checks](https://scout.solutionwing.pk/safety/) for 30 days (`lib/toolwatch.js`).
 
 **Fake look-alike repos.** Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from 3+ new accounts within days with nearly the same stars, 4+ repos made on one day with stars within 2%, a download outside the repo, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under another account (a weak sign; forks, the real org and repos that say they are a mirror are left out). One strong sign or two weak ones, and the repo is left out of every list and agent answer and shown on [Fake repos](https://scout.solutionwing.pk/fakes/) (`lib/lure.js`). AgentScout never downloads or runs what those repos link to.
 
@@ -103,7 +109,8 @@ GitHub Actions, daily
   ├─ MCP Registry ───────────── install data (first run reads it all, then only changes)
   ├─ star history ───────────── today's stars for every repo, kept 120 days
   ├─ code checks ────────────── new repos, repos with new commits, then the oldest checks
-  ├─ live tools ─────────────── tools/list of hosted servers whose registry entry the repo owner verified
+  ├─ live tools ─────────────── tools/list of hosted servers whose registry entry the repo owner verified,
+  │                             compared with yesterday's (tool change watch)
   └─ commit data/*.json ─────── Vercel deploys: static site + /mcp + /api/scan
 ```
 
@@ -124,6 +131,7 @@ npm run dev                   # build the site and serve it with the API on :300
 | `lib/agents.js` | "works with" labels, from what the repo shows |
 | `lib/history.js` | star history and weekly gain |
 | `lib/probe.js` | live tool lists of hosted servers |
+| `lib/toolwatch.js` | tool change watch: hashes of each tool, the last 10 changes |
 | `lib/install.js` | install commands |
 | `lib/mcp.js`, `api/mcp.js`, `bin/stdio.mjs` | the MCP server (stateless Streamable HTTP, or stdio; no SDK) |
 | `scripts/collect.mjs` | the daily run |

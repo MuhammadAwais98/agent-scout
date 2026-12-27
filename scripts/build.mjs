@@ -11,6 +11,7 @@ import { SIGNS } from '../lib/lure.js';
 import { AGENTS, AGENT_BITS } from '../lib/agents.js';
 import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
+import { changeText } from '../lib/toolwatch.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist');
@@ -187,6 +188,17 @@ function spark(series) {
 
 const where = (f) => (f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`);
 
+/** The changes seen in a hosted server's tool list, newest first (toolwatch.js). */
+function changesHtml(t) {
+  if (!t.since) return '';
+  const ch = t.changes || [];
+  const since = esc(String(t.since).slice(0, 10));
+  if (!ch.length) return `<p class="fine" id="changes"><b>Tool changes:</b> none seen since ${since}.</p>
+`;
+  return `<div class="changes" id="changes"><h3>Tool changes</h3><p class="fine">What a model reads about each tool (name, description, parameters, hints), compared every day since ${since}. The last ${ch.length === 1 ? 'change' : `${ch.length} changes`}, newest first:</p><ul class="fine">${ch.map((x) => `<li><b>${esc(x.at.slice(0, 10))}</b>: ${esc(changeText(x))}${x.version ? ` · server ${esc(x.version[0])} → ${esc(x.version[1])}` : ''}${x.flagged ? ` · <span class="sev sev-high">now flagged</span> ${x.flagged.map((n) => `<code>${esc(n)}</code>`).join(', ')}` : ''}${x.was?.length ? `<details><summary>What the changed description${x.was.length === 1 ? '' : 's'} said before</summary>${x.was.map((w) => `<p><code>${esc(w.name)}</code>: ${esc(w.desc)}</p>`).join('')}</details>` : ''}</li>`).join('')}</ul></div>
+`;
+}
+
 function toolsHtml(v) {
   const t = v.liveTools;
   if (!t) return '';
@@ -197,7 +209,7 @@ ${t.lastTry ? `<p class="note warn">The server did not answer on ${esc(String(t.
 <div class="tools">${list.map((x) => `<details class="tool"><summary><span class="tool-name">${esc(x.name)}</span>${x.title ? ` <span class="tool-title">${esc(x.title)}</span>` : ''}${x.ro ? ' <span class="badge">read-only</span>' : ''}${x.destructive ? ' <span class="badge warnb">can change or delete</span>' : ''}<span class="tool-desc">${esc(x.desc.slice(0, 180))}${x.desc.length > 180 ? '…' : ''}</span></summary>
 <div class="tool-body"><p>${esc(x.desc || 'No description.')}</p>${x.params.length ? `<table class="findings params"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${x.params.map((p) => `<tr><td class="where">${esc(p.n)}${p.req ? ' <b title="required">*</b>' : ''}</td><td>${esc(p.t || '–')}</td><td>${esc(p.d || '')}</td></tr>`).join('')}</tbody></table>` : '<p class="fine">No parameters.</p>'}</div></details>`).join('')}</div>
 ${t.count > list.length ? `<p class="fine">Showing ${list.length} of ${num(t.count)} tools.</p>` : ''}
-<p class="fine">This is the list the server itself gives to an MCP client, read without calling any tool. "read-only" and "can change or delete" are the server's own hints. A server can give different tools to different clients, or change them later.</p></section>`;
+${changesHtml(t)}<p class="fine">This is the list the server itself gives to an MCP client, read without calling any tool. "read-only" and "can change or delete" are the server's own hints. A server can give different tools to different clients, or change them later.</p></section>`;
 }
 
 /** What runs by itself (Claude Code hooks) and what a skill asks for, as facts next to the findings. */
@@ -284,6 +296,8 @@ const review = c.scanned({ level: 'review' });
 const clean = c.scanned({ level: 'clean' });
 const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => RULES[f.r]?.title || f.r))].slice(0, 3).join(' · ');
 const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
+const changed = c.toolChanges({ days: 30 });
+const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
 const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
 emit('/safety/', layout({
   title: 'Code checks of MCP servers and Agent Skills',
@@ -294,6 +308,7 @@ emit('/safety/', layout({
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
 <p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
 <p class="fine">Each repo page also lists the Claude Code hooks that run by themselves (event and command), the tools a skill asks for in <code>allowed-tools</code> and how many scripts it ships. <a href="/about/#checks">Every check, in plain words</a></p></div>
+<section><div class="wrap"><div class="sec-head"><h2>Tool lists that changed</h2><p>Hosted servers whose tools (names, descriptions, parameters) changed in the last 30 days. A server can change what your model reads after you installed it.</p></div>${changed.length ? `<ol class="rows plain">${changed.slice(0, 40).map(changeRow).join('')}</ol>` : '<p class="empty">None seen yet. The watch compares the tools of each hosted server every day.</p>'}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Review suggested</h2><p>At least one medium-severity finding.</p></div>${checkRows(review)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>No issues found</h2><p>None of the checks matched in the files read.</p></div>${checkRows(clean, 40)}</div></section>`,
@@ -378,7 +393,7 @@ emit('/about/', layout({
 <h2>Where the data comes from</h2>
 <ul><li><b>GitHub search</b>: repos tagged as MCP servers or Agent Skills (topics such as <code>mcp-server</code>, <code>model-context-protocol</code>, <code>agent-skills</code>, <code>claude-skills</code>), the most starred, the newest of the week and the fastest rising of the last 60 days.</li>
 <li><b>The official MCP Registry</b> (registry.modelcontextprotocol.io): the package or hosted URL of a server and the variables it needs. Anyone can name any repo as their server's repository, so an entry is used only when its namespace was verified for the repo's owner (<code>io.github.&lt;owner&gt;/…</code>, or a domain that is the repo's homepage). Otherwise the page says so and shows a template.</li>
-<li><b>The hosted servers themselves</b>: for servers the MCP Registry lists with a public URL, AgentScout connects every day like an MCP client and asks for the list of tools (it never calls one). The tool descriptions are what your model reads, so they get the same checks as code, at the highest severity.</li>
+<li><b>The hosted servers themselves</b>: for servers the MCP Registry lists with a public URL, AgentScout connects every day like an MCP client and asks for the list of tools (it never calls one). The tool descriptions are what your model reads, so they get the same checks as code, at the highest severity. AgentScout also keeps a short hash of each tool and compares it every day: when a tool is added, removed or its description or parameters change, the repo page lists the change (the last 10) with what a changed description said before, and <a href="/safety/">Code checks</a> lists the servers that changed in the last 30 days.</li>
 <li><b>Our own daily measurements</b>: the stars of every repo, each day the collector runs. "+120 ★ 7d" means 120 more stars than we measured 7 days earlier. A repo created inside that window is counted from zero on its creation day.</li></ul>
 <h2 id="checks">The code checks</h2>
 <p>For each repo AgentScout reads up to 30 files: Claude Code hook files (<code>hooks/hooks.json</code>, <code>.claude-plugin/plugin.json</code>, <code>.claude/settings.json</code>), every SKILL.md, the package files (package.json, pyproject.toml), the main code files and the README, plus up to 6 more that a hook runs or points to. Generated folders such as node_modules and dist are skipped. Then it runs these checks:</p>
