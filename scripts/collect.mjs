@@ -167,7 +167,7 @@ const meta = {
   totals: { ...(prevMeta.totals || {}), ...found.totals },
   registry: registryMeta,
   counts: { items: items.size, scans: Object.keys(keptScans).length, inRegistry: Object.keys(registry).length, untrustedRegistry: untrusted, liveTools: Object.values(tools).filter((t) => t.ok).length, historyDays: history.days.length },
-  run: { seconds: Math.round((Date.now() - started) / 1000), searches: `${found.answered}/${found.asked}`, apiCalls: gh.stats.calls, filesRead: gh.stats.raw, checks: done, limited: gh.stats.limited },
+  run: { seconds: Math.round((Date.now() - started) / 1000), searches: `${found.answered}/${found.asked}`, known: found.known, apiCalls: gh.stats.calls, filesRead: gh.stats.raw, checks: done, limited: gh.stats.limited },
   errors: errs.slice(0, 40),
   errorCount: errs.length,
 };

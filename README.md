@@ -132,6 +132,7 @@ It also notes what the code *can* do (run shell commands, write files, use the n
 ```
 GitHub Actions, daily
   ├─ GitHub search ──────────── MCP servers and skills (topics, newest, fastest rising)
+  ├─ known repos ────────────── well-known official servers and skills the searches miss (lib/known.js)
   ├─ MCP Registry ───────────── install data (first run reads it all, then only changes)
   ├─ star history ───────────── today's stars for every repo, kept 120 days
   ├─ code checks ────────────── new repos, repos with new commits, then the oldest checks
@@ -139,6 +140,8 @@ GitHub Actions, daily
   │                             compared with yesterday's (tool change watch)
   └─ commit data/*.json ─────── Vercel deploys: static site + /mcp + /api/scan
 ```
+
+Some official repos carry only the plain `mcp` topic, or none (microsoft/playwright-mcp, modelcontextprotocol/servers), so the topic searches can miss them while a look-alike copy is found. A short list of well-known repos in [lib/known.js](lib/known.js) is asked for by name every day (one API call each, not a search), and one more search takes repos with the `mcp` topic and over 1,000 stars.
 
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 
