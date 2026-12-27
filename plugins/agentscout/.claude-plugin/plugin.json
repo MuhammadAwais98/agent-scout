@@ -1,0 +1,15 @@
+{
+  "name": "agentscout",
+  "displayName": "AgentScout",
+  "version": "1.0.0",
+  "description": "Find, compare and check MCP servers, Agent Skills and plugins before you install them. Adds the free AgentScout MCP server (no key) and 5 skills: check-before-install, find-mcp-server, audit-my-setup, review-plugin-hooks and whats-new-for-my-stack.",
+  "author": {
+    "name": "SolutionWing",
+    "url": "https://www.solutionwing.pk"
+  },
+  "homepage": "https://scout.solutionwing.pk",
+  "repository": "https://github.com/MuhammadAwais98/agent-scout",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://scout.solutionwing.pk/privacy/",
+  "keywords": ["mcp", "mcp-server", "agent-skills", "security", "supply-chain", "plugins", "hooks"]
+}

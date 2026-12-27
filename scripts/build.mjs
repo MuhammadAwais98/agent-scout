@@ -13,6 +13,7 @@ import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
 import { INSTALL_RULES } from '../lib/consistency.js';
+import { PROMPTS } from '../lib/prompts.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist');
@@ -104,6 +105,8 @@ function row(it, i, { rank = true } = {}) {
 const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === false ? ' plain' : ''}">${list.map((it, i) => row(it, i, opts)).join('')}</ol>` : '<p class="empty">Nothing here yet.</p>');
 
 const connectCmd = `claude mcp add --transport http agentscout ${MCP_URL}`;
+// the Claude Code plugin: .claude-plugin/marketplace.json (marketplace "agentscout") and plugins/agentscout
+const pluginCmds = ['/plugin marketplace add MuhammadAwais98/agent-scout', '/plugin install agentscout@agentscout'];
 
 /** The red box on the page of a repo that looks like a fake look-alike. */
 const lureBox = (l) => `<div class="alert" role="alert"><p class="alert-title">⚠ ${esc(l.verdict)}</p><p>${esc(l.advice)}</p>
@@ -366,10 +369,14 @@ emit('/connect/', layout({
 <p>Server URL: <code>${esc(MCP_URL)}</code> (Streamable HTTP)</p>
 <p class="listed"><a href="${GLAMA}"><img src="${GLAMA}/badges/score.svg" alt="AgentScout MCP connector on Glama" width="110" height="20"></a> Listed on <a href="${GLAMA}">Glama</a>, where you can see its tools and score, and in the <a href="${REGISTRY_URL}">official MCP Registry</a> as <code>${REGISTRY_NAME}</code>.</p>
 <h2>Claude Code</h2>${codeBlock(connectCmd)}<p class="fine">Add <code>--scope user</code> to have it in every project.</p>
+<h2 id="plugin">Claude Code plugin</h2><p>The plugin adds the AgentScout MCP server and ${PROMPTS.length} skills. In Claude Code, type these two commands, one at a time:</p>${codeBlock(pluginCmds[0], { label: '1. Add the marketplace' })}${codeBlock(pluginCmds[1], { label: '2. Install the plugin' })}
+<ul>${PROMPTS.map((p) => `<li><code>/agentscout:${esc(p.name)}</code>: ${esc(p.description)}</li>`).join('')}</ul>
+<p class="fine">Claude also uses a skill by itself when it fits, for example before you install a server from GitHub. The skills read your setup only for names (repos and package names), never keys or env values, and Claude Code asks you before a skill runs a command. From your shell: <code>claude plugin marketplace add MuhammadAwais98/agent-scout</code>, then <code>claude plugin install agentscout@agentscout</code>. Source: <a href="https://github.com/MuhammadAwais98/agent-scout/tree/main/plugins/agentscout">plugins/agentscout</a>.</p>
 <h2>Claude (claude.ai and Claude Desktop)</h2><p>Settings → Connectors → Add custom connector, then paste <code>${esc(MCP_URL)}</code>.</p>
 <h2>Cursor</h2><p>In <code>~/.cursor/mcp.json</code>:</p>${codeBlock(cursor)}
 <h2>VS Code</h2><p>In <code>.vscode/mcp.json</code>:</p>${codeBlock(vscode)}
 <h2>Other apps</h2><p>Any app that supports remote MCP servers over Streamable HTTP: use the URL above.</p>
+<h2>Prompts, for other MCP clients</h2><p>The same ${PROMPTS.length} workflows are MCP prompts on the server (<code>prompts/list</code>), for any client that shows them: ${PROMPTS.map((p) => `<code>${esc(p.name)}</code>`).join(', ')}. Claude Code lists them as <code>/agentscout:&lt;name&gt; (MCP)</code>.</p>
 <h2>Tools</h2></div>
 <div class="wrap"><div class="cards">${TOOLS.map((t) => `<div class="card"><h3><span class="tool-name">${esc(t.name)}</span></h3><p>${esc(t.description)}</p></div>`).join('')}</div></div>`,
 }));
@@ -463,8 +470,10 @@ writeFileSync(join(OUT, 'llms.txt'), `# AgentScout
 
 MCP server (Streamable HTTP, no key): ${MCP_URL}
 Claude Code: ${connectCmd}
+Claude Code plugin (the server and ${PROMPTS.length} skills: ${PROMPTS.map((p) => p.name).join(', ')}): ${pluginCmds.join(', then ')}
 
 Tools: ${TOOLS.map((t) => t.name).join(', ')}
+Prompts: ${PROMPTS.map((p) => p.name).join(', ')}
 
 ## Pages
 - [Trending and new](${SITE}/): rising this week, new this week, search

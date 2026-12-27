@@ -1,0 +1,19 @@
+{
+  "name": "agentscout",
+  "description": "AgentScout by SolutionWing: a Claude Code plugin to find, compare and check MCP servers, Agent Skills and plugins before you install them.",
+  "owner": {
+    "name": "SolutionWing",
+    "url": "https://www.solutionwing.pk"
+  },
+  "plugins": [
+    {
+      "name": "agentscout",
+      "source": "./plugins/agentscout",
+      "description": "The free AgentScout MCP server (no key) and 5 skills: check a repo before installing it, find an MCP server for a task, check everything installed, review the hooks that run by themselves, and what is new for your stack.",
+      "category": "security",
+      "tags": ["mcp", "agent-skills", "security", "hooks"],
+      "homepage": "https://scout.solutionwing.pk/connect/",
+      "license": "MIT"
+    }
+  ]
+}

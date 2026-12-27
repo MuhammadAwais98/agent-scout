@@ -39,6 +39,25 @@ claude mcp add --transport http agentscout https://scout.solutionwing.pk/mcp
 
 Free, read-only, no key. Works with Claude (Settings → Connectors → custom connector), Cursor, VS Code and any client that speaks Streamable HTTP. See [/connect](https://scout.solutionwing.pk/connect/). Also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.MuhammadAwais98/agentscout) as `io.github.MuhammadAwais98/agentscout`, and on [Glama](https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout), where you can browse its tools and score.
 
+### Claude Code plugin and skills
+
+The plugin adds the same server and 5 skills. In Claude Code:
+
+```text
+/plugin marketplace add MuhammadAwais98/agent-scout
+/plugin install agentscout@agentscout
+```
+
+| Skill | What it does |
+|---|---|
+| `/agentscout:check-before-install` | Before you install an MCP server, skill or plugin from GitHub: the check result, findings with their lines, hooks that run by themselves, tools a skill asks for, fake look-alike signs, tool changes. |
+| `/agentscout:find-mcp-server` | The best 2 or 3 for a task, compared (stars, last commit, licence, check), with the exact install command. |
+| `/agentscout:audit-my-setup` | Checks every MCP server, plugin and skill you have installed, in one table. Reads names only, never keys or env values. |
+| `/agentscout:review-plugin-hooks` | Lists and explains the hooks in your settings and installed plugins (read only), flags the risky ones, checks each plugin's repo. |
+| `/agentscout:whats-new-for-my-stack` | New and rising servers and skills for the technologies in your package.json, pyproject.toml or requirements.txt. |
+
+Claude also uses them by itself when they fit. The source is in [`plugins/agentscout`](plugins/agentscout), and AgentScout's own checks find nothing in it (a test checks that). Other MCP clients get the same 5 workflows as MCP prompts.
+
 <details>
 <summary>Run it yourself (stdio or Docker)</summary>
 
@@ -72,6 +91,8 @@ Then ask:
 | `trending` | Most stars gained per day over the last measured week. |
 | `tool_details` | Stars, weekly gain, licence, last commit, install commands for Claude Code and `mcp.json` with the version pinned, the check result with the commit it read, the Claude Code hooks that run by themselves, the tools a skill asks for, and the changes seen in a hosted server's tool list. |
 | `check_safety` | Check any public GitHub repo before installing it. Repos outside the catalog are read live. Lists the hooks that run by themselves (`runsAutomatically`), the tools a skill asks for, and for hosted servers the tool changes seen (`liveToolChanges`). |
+
+Prompts (`prompts/list`, `prompts/get`): `check-before-install` (repo), `find-mcp-server` (task, agent), `audit-my-setup`, `review-plugin-hooks` and `whats-new-for-my-stack` (stack), the same steps as the plugin's skills. Claude Code lists them as `/agentscout:<name> (MCP)`.
 
 ## What the code check looks for
 
@@ -136,6 +157,7 @@ npm run dev                   # build the site and serve it with the API on :300
 | `lib/toolwatch.js` | tool change watch: hashes of each tool, the last 10 changes |
 | `lib/install.js` | install commands |
 | `lib/mcp.js`, `api/mcp.js`, `bin/stdio.mjs` | the MCP server (stateless Streamable HTTP, or stdio; no SDK) |
+| `lib/prompts.js`, `plugins/agentscout`, `.claude-plugin/marketplace.json` | the MCP prompts and the Claude Code plugin (the same 5 workflows) |
 | `scripts/collect.mjs` | the daily run |
 | `scripts/build.mjs` | the site |
 

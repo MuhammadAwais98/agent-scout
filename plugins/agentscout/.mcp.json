@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agentscout": {
+      "type": "http",
+      "url": "https://scout.solutionwing.pk/mcp"
+    }
+  }
+}
