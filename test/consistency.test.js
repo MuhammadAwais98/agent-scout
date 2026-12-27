@@ -111,3 +111,50 @@ test('the repo page data and the MCP tools carry the install checks', async () =
   const b = JSON.parse((await callTool('search_tools', { query: 'weather' }, { data })).content[0].text);
   assert.equal(b.results[0].installChecks, 'the package names another source repo');
 });
+
+const statement = (name, version, repo, extra = {}) => ({ attestations: [
+  { predicateType: 'https://github.com/npm/attestation/tree/main/specs/publish/v0.1', bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify({ subject: [{ name: `pkg:npm/${encodeURIComponent(name).replace('%2F', '/')}@${version}` }] })).toString('base64') } } },
+  { predicateType: 'https://slsa.dev/provenance/v1', bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify({ subject: [{ name: `pkg:npm/${name.replace('@', '%40')}@${version}` }], predicate: { buildDefinition: { externalParameters: { workflow: { repository: `https://github.com/${repo}`, path: '.github/workflows/publish.yml', ref: `refs/tags/v${version}` } } } }, ...extra })).toString('base64') } } },
+] });
+
+test('provenanceOf reads the SLSA statement for this package and version only', async () => {
+  const { provenanceOf } = await import('../lib/consistency.js');
+  assert.deepEqual(provenanceOf(statement('@acme/weather-mcp', '1.2.0', 'acme/weather-mcp'), '@acme/weather-mcp', '1.2.0'), { repo: 'acme/weather-mcp', workflow: '.github/workflows/publish.yml', ref: 'refs/tags/v1.2.0' });
+  assert.equal(provenanceOf(statement('@acme/weather-mcp', '1.2.0', 'acme/weather-mcp'), '@acme/weather-mcp', '1.3.0'), null, 'another version');
+  assert.equal(provenanceOf(statement('@evil/weather-mcp', '1.2.0', 'acme/weather-mcp'), '@acme/weather-mcp', '1.2.0'), null, 'another package');
+  assert.equal(provenanceOf({ attestations: [{ predicateType: 'https://slsa.dev/provenance/v1', bundle: { dsseEnvelope: { payload: 'not json' } } }] }, 'x', '1'), null);
+  assert.equal(provenanceOf(null, 'x', '1'), null);
+});
+
+test('packageSources: npm provenance from another repo is medium; maintainers and publisher changes between versions are low', async () => {
+  const { peopleChange, provenanceFacts } = await import('../lib/consistency.js');
+  const now = Date.parse('2026-12-27T00:00:00Z');
+  const doc = (v, maint, by, prov = true) => ({ version: v, repository: 'github:acme/weather-mcp', maintainers: maint.map((name) => ({ name, email: `${name}@example.com` })), _npmUser: { name: by }, ...(prov ? { dist: { attestations: { url: `https://registry.npmjs.org/-/npm/v1/attestations/@acme%2fweather-mcp@${v}`, provenance: { predicateType: 'https://slsa.dev/provenance/v1' } } } } : {}) });
+  let built = 'acme/weather-mcp'; let current = doc('1.2.0', ['alice', 'bob'], 'GitHub Actions');
+  const fetchImpl = async (u) => new Response(JSON.stringify(u.includes('/attestations/') ? statement('@acme/weather-mcp', current.version, built) : current), { status: 200 });
+  const e = (v) => reg([npm('@acme/weather-mcp', v)]);
+  const first = await packageSources(e('1.2.0'), {}, { fetchImpl, now });
+  const s1 = first['npm:@acme/weather-mcp'];
+  assert.deepEqual(s1.prov, { repo: 'acme/weather-mcp', workflow: '.github/workflows/publish.yml', ref: 'refs/tags/v1.2.0' });
+  assert.deepEqual(s1.maint, ['alice', 'bob']);
+  assert.ok(!JSON.stringify(s1).includes('example.com'), 'no e-mail addresses are kept');
+  assert.equal(s1.people, undefined, 'nothing to compare with yet');
+  assert.deepEqual(installChecks(item, reg([npm('@acme/weather-mcp')], { src: first }), null), []);
+  assert.match(provenanceFacts(item, reg([npm('@acme/weather-mcp')], { src: first }))[0].text, /built by GitHub Actions from this repo \(\.github\/workflows\/publish\.yml at refs\/tags\/v1\.2\.0\)/);
+  // a new version, built elsewhere, with a new maintainer who published it
+  built = 'stranger/weather-mcp'; current = doc('1.3.0', ['alice', 'mallory'], 'mallory');
+  const second = await packageSources(e('1.3.0'), first, { fetchImpl, now: now + 864e5 });
+  const s2 = second['npm:@acme/weather-mcp'];
+  assert.deepEqual(s2.people, { added: ['mallory'], removed: ['bob'], by: 'mallory', from: '1.2.0', to: '1.3.0', at: '2026-12-28T00:00:00.000Z' });
+  const c = installChecks(item, reg([npm('@acme/weather-mcp', '1.3.0')], { src: second }), null);
+  assert.deepEqual(c.map((x) => [x.r, x.s]), [['provenance-other-repo', 'medium'], ['maintainers-changed', 'low'], ['publisher-new', 'low']]);
+  assert.match(c[0].text, /github\.com\/stranger\/weather-mcp/);
+  assert.match(c[1].text, /added mallory; removed bob/);
+  // the change is shown for 30 days, then dropped
+  const later = await packageSources(e('1.3.0'), second, { fetchImpl, now: now + 10 * 864e5 });
+  assert.ok(later['npm:@acme/weather-mcp'].people);
+  const gone = await packageSources(e('1.3.0'), second, { fetchImpl, now: now + 40 * 864e5 });
+  assert.equal(gone['npm:@acme/weather-mcp'].people, undefined);
+  // trusted publishing names the CI, which is never a new account
+  assert.equal(peopleChange({ maint: ['a'], by: 'a' }, { maint: ['a'], by: 'GitHub Actions' }), null);
+});

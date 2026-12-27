@@ -143,6 +143,8 @@ GitHub Actions, daily
 
 Some official repos carry only the plain `mcp` topic, or none (microsoft/playwright-mcp, modelcontextprotocol/servers), so the topic searches can miss them while a look-alike copy is found. A short list of well-known repos in [lib/known.js](lib/known.js) is asked for by name every day (one API call each, not a search), and two more searches take repos with the `mcp` topic and over 1,000 stars, and repos with `mcp` in the name and over 500 stars.
 
+For npm packages AgentScout also reads npm's provenance statement (which repo and workflow GitHub Actions built the version from; medium when it is another repo) and compares the maintainers and the publishing account with the version it read before (low, shown for 30 days; account names only). It does not check the statement's signature itself: `npm audit signatures` does.
+
 Big apps and libraries that only carry the plain `mcp` topic (n8n, open-webui, LocalAI) are shown as "App with MCP support", not as MCP servers, unless the MCP Registry, a live tool list or a server.json in the repo shows a server: they stay out of the MCP server lists, rankings and counts, and search still finds them.
 
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.

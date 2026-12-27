@@ -12,7 +12,7 @@ import { AGENTS, AGENT_BITS } from '../lib/agents.js';
 import { CAPABILITIES, RULES } from '../lib/rules.js';
 import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
-import { INSTALL_RULES } from '../lib/consistency.js';
+import { INSTALL_RULES, PROVENANCE_NOTE } from '../lib/consistency.js';
 import { PROMPTS } from '../lib/prompts.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 
@@ -265,7 +265,8 @@ function installHtml(v) {
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
 <div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
 ${checkLine(v)}
-${installChecksHtml(ins.checks, ins.compared)}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
+${installChecksHtml(ins.checks, ins.compared)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
+` : ""}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
 
@@ -502,7 +503,8 @@ emit('/about/', layout({
 <h3 id="install-checks">Install checks</h3>
 <p>The install command on a repo page comes from the official MCP Registry (only when the registry namespace is verified for the repo's owner), and the code check reads the repo on GitHub. AgentScout compares the two every day, and the package itself: the source repo the npm or PyPI package names on its own page (read once a week; a renamed or moved repo counts as the same), the package the README runs, the name and version in the repo's package.json, pyproject.toml and server.json, and for skills the name in each SKILL.md and the folders a plugin marketplace lists. Each repo page lists what does not match, with where it was seen:</p>
 <ul>${Object.values(INSTALL_RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
-<p>A package that names another source repo is medium; the others are low or a note. These are separate from the code check's level.</p>
+<p>A package that names another source repo, or that npm's provenance says was built from another repo, is medium; the others are low or a note. These are separate from the code check's level.</p>
+<p id="provenance"><b>npm provenance.</b> When an npm package was published with provenance, the repo page says which repo and workflow GitHub Actions built it from. The maintainers and the publishing account are compared with the version read before, and a change is shown for 30 days (account names only, never e-mail addresses). ${esc(PROVENANCE_NOTE)}</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
 <h2 id="works">Works with</h2>
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
