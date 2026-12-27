@@ -2,7 +2,7 @@
 // check page, connect and about pages, sitemap, robots.txt, llms.txt and a compact catalog for the in-page search.
 // Plain HTML, prerendered: every page works without JavaScript; the script only adds copy buttons, search and the
 // live check. All text from GitHub is escaped.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, loadData, makeCatalog } from '../lib/catalog.js';
@@ -24,6 +24,11 @@ const REGISTRY_URL = `https://registry.modelcontextprotocol.io/v0.1/servers?sear
 const updated = c.meta.updated || new Date().toISOString();
 const updatedDay = updated.slice(0, 10);
 const VERSION = Date.parse(c.meta.ran || updated).toString(36); // cache-busting for the css and js
+// The stylesheet goes inline in every page's <head>, so the first paint waits for no other request (the CSP's
+// style-src allows 'unsafe-inline'). Comments and runs of white space are dropped; /assets/style.css is still built.
+const CSS = readFileSync(join(ROOT, 'site', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  .replace(/\s*([{};])\s*/g, '$1').replace(/([,:])\s/g, '$1').replace(/;}/g, '}').trim();
+if (/<\/style/i.test(CSS)) throw new Error('style.css must not contain </style');
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -59,7 +64,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#14181f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/style.css?v=${VERSION}">
+<style>${CSS}</style>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

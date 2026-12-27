@@ -22,3 +22,17 @@ test('the visit counter: every built HTML page loads /count.js, and the CSP lets
   const connect = csp.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0] === 'connect-src');
   assert.ok(connect.includes('https://www.solutionwing.pk'), csp);
 });
+
+test('the stylesheet is inlined in every built page (no render-blocking request); /assets/style.css is still built; app.js stays deferred', () => {
+  // runs after the build of the test above (tests in one file run in order)
+  const dist = join(ROOT, 'dist');
+  const css = readFileSync(join(ROOT, 'site', 'style.css'), 'utf8');
+  assert.equal(readFileSync(join(dist, 'assets', 'style.css'), 'utf8'), css);
+  const html = readdirSync(dist, { recursive: true }).filter((f) => String(f).endsWith('.html'));
+  const bad = html.filter((f) => {
+    const h = readFileSync(join(dist, f), 'utf8');
+    const style = /<head>[\s\S]*<style>([^<]+)<\/style>[\s\S]*<\/head>/.exec(h);
+    return !style || !style[1].includes('--accent:#0b7a5f') || h.includes('rel="stylesheet"') || !/<script src="\/assets\/app\.js\?v=\w+" defer><\/script>/.test(h);
+  });
+  assert.deepEqual(bad, []);
+});
