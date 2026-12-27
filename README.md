@@ -147,6 +147,8 @@ For npm packages AgentScout also reads npm's provenance statement (which repo an
 
 Big apps and libraries that only carry the plain `mcp` topic (n8n, open-webui, LocalAI) are shown as "App with MCP support", not as MCP servers, unless the MCP Registry, a live tool list or a server.json in the repo shows a server: they stay out of the MCP server lists, rankings and counts, and search still finds them.
 
+Each repo has a README badge (`/badge/owner/name.svg`: what the last code check found and on which day, never "safe") and the site has an Atom feed (`/feed.xml`: likely fakes, tool list changes, npm packages built elsewhere or with new maintainers, the week's new repos).
+
 No database, no dependencies, no build tool. Plain Node 20+. The data is plain JSON in this repo, one record per line, so every day's change is a readable git diff.
 
 ```bash

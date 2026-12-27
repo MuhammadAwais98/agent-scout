@@ -14,6 +14,7 @@ import { SITE, esc, num, short } from '../lib/util.js';
 import { changeText } from '../lib/toolwatch.js';
 import { INSTALL_RULES, PROVENANCE_NOTE } from '../lib/consistency.js';
 import { PROMPTS } from '../lib/prompts.js';
+import { badgeMarkdown, badgeSvg, badgeValue, feedXml } from '../lib/badge.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,6 +69,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <meta property="og:url" content="${esc(url)}">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#14181f">
+<link rel="alternate" type="application/atom+xml" title="AgentScout: fakes, tool list changes and package changes" href="/feed.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CSS}</style>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
@@ -82,7 +84,7 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
-<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/c/">Categories</a><a href="/compare/">Compare</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/c/">Categories</a><a href="/compare/">Compare</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/feed.xml">Feed</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
 <script src="/count.js" defer></script>
@@ -260,6 +262,16 @@ function installChecksHtml(list, compared) {
 `;
 }
 
+/** The README badge for the repo's owner, with the Markdown to copy. */
+function badgeHtml(repo, v) {
+  const b = badgeValue({ level: v.safety?.level, at: v.safety?.scanned });
+  return `<section id="badge"><h2>README badge</h2><div class="panel" style="margin-top:12px">
+<p><img src="/badge/${esc(repo)}.svg" alt="AgentScout check: ${esc(b.text)}" height="20"></p>
+<p class="fine">For the repo's owner: the badge shows what the last code check found and on which day, and is rebuilt every day. "No issues found" means nothing the checks look for matched, not that the code is safe.</p>
+${codeBlock(badgeMarkdown(SITE, repo), { label: 'Markdown for the README' })}</div></section>
+`;
+}
+
 function installHtml(v) {
   const ins = v.install;
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
@@ -305,8 +317,10 @@ ${v.topics.length ? `<p class="fine">Topics: ${v.topics.map((t) => esc(t)).join(
 ${toolsHtml(v)}
 <section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${v.lure ? '<p class="note warn">No install steps: this repo looks like a fake look-alike. Do not install or download anything from it.</p>' : installHtml(v)}</div></section>
 <section id="check"><h2>Code check</h2><div class="panel" style="margin-top:12px">${safetyHtml(v)}</div></section>
-</div>`,
+${v.lure ? '' : badgeHtml(it.repo, v)}</div>`,
   }), { sitemap: !v.lure });
+  // the README badge: what the last code check found and on which day, rebuilt every day
+  emit(`/badge/${it.repo}.svg`, badgeSvg({ level: v.safety?.level, at: v.safety?.scanned, lure: !!v.lure }), { sitemap: false });
 }
 
 /* ---------------- code checks overview ---------------- */
@@ -512,6 +526,8 @@ emit('/about/', layout({
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2 id="apps">Apps with MCP support</h2>
 <p>Many big apps and libraries carry the plain <code>mcp</code> GitHub topic because they can use MCP servers or offer one among many features (workflow tools, chat apps, agent frameworks). When nothing else says the repo is an MCP server (no "mcp" in its name, no "MCP" or "Model Context Protocol" in its description, no MCP-server topic, not in the MCP Registry, no live tool list, no server.json in the repo), AgentScout labels it "App with MCP" and leaves it out of the MCP server lists, rankings, counts and categories. Search still finds it, after the servers and skills. Today: ${num(S.apps)} repos.</p>
+<h2 id="badge">README badge and feed</h2>
+<p>Every repo page has a badge its owner can put in the README: <code>/badge/owner/name.svg</code> shows what the last code check found and on which day ("no issues found", "review suggested", "needs attention" or "not checked yet"; "likely fake repo" for a fake). It is rebuilt every day and never says "safe". The <a href="/feed.xml">Atom feed</a> lists likely fake look-alike repos, hosted servers whose tool list changed, npm packages built from another repo or with new maintainers, and the week's new MCP servers and skills.</p>
 <h2 id="categories">Categories</h2>
 <p>Each repo is put in the <a href="/c/">categories</a> whose words appear in its name, description, GitHub topics or live tool names: "postgres" or "sqlite" for Databases, "playwright" or "browser" for Browser automation, and so on. Short or common words ("ui", "git", "tests", "markdown") count only in the name, the topics or the tool names, never in a sentence. A repo can be in several categories, or in none; a category says which words were seen, not how good a tool is at it. Search can be narrowed to one category (<code>search_tools</code> with <code>category</code>).</p>
 <h2 id="compare">Compare</h2>
@@ -529,6 +545,32 @@ emit('/404.html', layout({
   title: 'Page not found', description: 'This page does not exist.', path: '/404.html', noindex: true,
   body: `<div class="wrap prose" style="padding:60px 0"><h1>Page not found</h1><p class="lead">This repo may have left the catalog, or the link is wrong.</p><p><a class="btn primary" href="/">Home</a> <a class="btn" href="/check/">Check a repo</a></p></div>`,
 }), { sitemap: false });
+
+/* ---------------- the feed: likely fakes, tool list changes, package changes, the week's new repos ---------------- */
+{
+  const day = (iso) => String(iso || '').slice(0, 10);
+  const entries = [];
+  // the id stays the same for the same event, so a reader does not show it twice (an install check: per repo, and per
+  // version for a change of maintainers)
+  const add = (kind, it, at, title, summary, hash = '', key = day(at)) => {
+    if (!at || Number.isNaN(Date.parse(at))) return;
+    entries.push({ id: `tag:scout.solutionwing.pk,2026:${kind}:${it.repo.toLowerCase()}:${key}`, title, url: `${SITE}${pagePath(it.repo)}${hash}`, at: new Date(at).toISOString(), summary });
+  };
+  for (const g of campaigns) for (const it of g.items.slice(0, 15)) add('fake', it, it.created, `Likely fake look-alike: ${it.repo}`, `${g.label}. Do not install or download anything from it. Date: when the repo was made on GitHub.`);
+  for (const it of c.toolChanges({ days: 30 })) { const x = c.view(it).liveTools.changes[0]; add('tools', it, x.at, `Tool list changed: ${it.repo}`, `${changeText(x)}${x.flagged ? ' The new tool list has a finding.' : ''}`, '#changes'); }
+  for (const it of c.installFlagged()) {
+    for (const x of c.installChecksOf(it).filter((y) => ['provenance-other-repo', 'maintainers-changed', 'publisher-new', 'pkg-repo-other'].includes(y.r))) {
+      // the day the package answer was read (for a change of maintainers: the day the change was seen)
+      const src = Object.values(data.registry?.[it.repo.toLowerCase()]?.src || {});
+      const at = ['maintainers-changed', 'publisher-new'].includes(x.r) ? src.find((s) => s.people)?.people?.at : src.find((s) => s.at)?.at;
+      add(x.r, it, at, `${x.title}: ${it.repo}`, x.text, '#install-checks', ['maintainers-changed', 'publisher-new'].includes(x.r) ? String(src.find((s) => s.people)?.people?.to || '') : 'open');
+    }
+  }
+  for (const it of c.newest({ days: 7, limit: 15 })) add('new', it, it.created, `New ${it.kind === 'skill' ? 'Agent Skill' : 'MCP server'}: ${it.repo}`, `${it.desc || 'No description.'} ${num(it.stars)} stars. Created on GitHub ${day(it.created)}.`);
+  const seenIds = new Set();
+  const list = entries.filter((x) => !seenIds.has(x.id) && seenIds.add(x.id)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 80);
+  writeFileSync(join(OUT, 'feed.xml'), feedXml({ site: SITE, title: 'AgentScout', subtitle: 'Likely fake look-alike repos, hosted MCP servers whose tool list changed, packages built elsewhere or with new maintainers, and the week\'s new MCP servers and skills. From the daily data; nothing here calls a repo safe.', updated, entries: list }));
+}
 
 /* ---------------- data, assets, sitemap, robots, llms ---------------- */
 const compact = c.items.map((it) => {
