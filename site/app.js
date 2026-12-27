@@ -28,10 +28,10 @@
     const count = document.getElementById('cat-count');
     let items = null; let shown = 30; let list = [];
     const rowHtml = (x) => {
-      const [repo, k, desc, stars, gv, gd, , , lv] = x;
+      const [repo, k, desc, stars, gv, gd, , , lv, fl] = x;
       const [o, n] = repo.split('/');
       const lvl = LEVELS[lv];
-      return `<li class="row"><a class="row-main" href="/t/${esc(repo)}/"><span class="row-name"><span class="own">${esc(o)}/</span>${esc(n)}</span><span class="row-desc">${esc(desc || 'No description.')}</span></a><span class="row-meta">${k === 's' ? '<span class="badge skill">Skill</span>' : '<span class="badge mcp">MCP</span>'}${gv > 0 ? `<span class="gain">+${short(gv)} ★ ${gd}d</span>` : ''}<span class="starc">★ ${short(stars)}</span>${lvl ? `<span class="lvl lvl-${lvl[0]}">${lvl[1]}</span>` : '<span class="lvl lvl-none">Not checked yet</span>'}</span></li>`;
+      return `<li class="row"><a class="row-main" href="/t/${esc(repo)}/"><span class="row-name"><span class="own">${esc(o)}/</span>${esc(n)}</span><span class="row-desc">${esc(desc || 'No description.')}</span></a><span class="row-meta">${fl & 8 ? '<span class="badge" title="An app or library that supports MCP, not an MCP server">App with MCP</span>' : k === 's' ? '<span class="badge skill">Skill</span>' : '<span class="badge mcp">MCP</span>'}${gv > 0 ? `<span class="gain">+${short(gv)} ★ ${gd}d</span>` : ''}<span class="starc">★ ${short(stars)}</span>${lvl ? `<span class="lvl lvl-${lvl[0]}">${lvl[1]}</span>` : '<span class="lvl lvl-none">Not checked yet</span>'}</span></li>`;
     };
     const render = () => {
       box.innerHTML = list.length ? `<ol class="rows plain">${list.slice(0, shown).map(rowHtml).join('')}</ol>` : '<p class="empty">Nothing matched. Try fewer or more general words.</p>';
@@ -45,7 +45,7 @@
       const kind = f.get('kind'); const sort = f.get('sort'); const safe = f.get('safe') === 'on';
       const agent = Number(f.get('agent')) || 0; // a bit of x[10], the agents the repo shows it works with
       const rate = (x) => (x[4] > 0 ? x[4] / x[5] : 0);
-      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && (!agent || (x[10] & agent)) && !(x[9] & 6) && (words.length || !(x[9] & 1))
+      list = items.filter((x) => (kind === 'any' || (kind === 'skill') === (x[1] === 's')) && (!safe || x[8] === 'c') && (!agent || (x[10] & agent)) && !(x[9] & 6) && (words.length || !(x[9] & 9)) && !(kind === 'mcp-server' && (x[9] & 8))
         && words.every((w) => `${x[0]} ${x[2]}`.toLowerCase().includes(w)));
       const by = {
         rising: (a, b) => rate(b) - rate(a) || b[3] - a[3],
@@ -54,7 +54,7 @@
         updated: (a, b) => (b[7] > a[7] ? 1 : b[7] < a[7] ? -1 : 0),
       }[sort] || ((a, b) => b[3] - a[3]);
       const nameHit = (x) => (words.length && words.every((w) => x[0].toLowerCase().includes(w)) ? 1 : 0);
-      list.sort((a, b) => nameHit(b) - nameHit(a) || by(a, b));
+      list.sort((a, b) => (a[9] & 8) - (b[9] & 8) || nameHit(b) - nameHit(a) || by(a, b)); // apps with MCP support last
       shown = 30;
       render();
     };

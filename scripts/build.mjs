@@ -94,7 +94,8 @@ ${body}
 const codeBlock = (code, { tpl = false, label = '' } = {}) =>
   `<div class="codeblock">${label ? `<p class="step-label">${esc(label)}</p>` : ''}<div class="codewrap"><pre class="code${tpl ? ' tpl' : ''}"><code>${esc(code)}</code></pre><button type="button" class="copy" data-copy>Copy</button></div></div>`;
 
-const kindBadge = (k) => (k === 'skill' ? '<span class="badge skill">Skill</span>' : k === 'mcp-server' ? '<span class="badge mcp">MCP</span>' : '<span class="badge">Repo</span>');
+const APP_NOTE = 'An app or library that supports MCP: only its plain "mcp" GitHub topic says MCP, and neither the MCP Registry, a live tool list nor a server.json in the repo shows an MCP server.';
+const kindBadge = (k, app = false) => (app ? `<span class="badge" title="${esc(APP_NOTE)}">App with MCP</span>` : k === 'skill' ? '<span class="badge skill">Skill</span>' : k === 'mcp-server' ? '<span class="badge mcp">MCP</span>' : '<span class="badge">Repo</span>');
 const lvlBadge = (s) => (s ? `<span class="lvl lvl-${s.level}">${esc(LEVELS[s.level])}</span>` : '<span class="lvl lvl-none">Not checked yet</span>');
 const gainText = (g) => (g && g.v > 0 ? `<span class="gain" title="Stars gained since ${esc(g.since)}">+${short(g.v)} ★ ${g.days}d</span>` : '');
 const nameHtml = (repo) => { const [o, n] = repo.split('/'); return `<span class="own">${esc(o)}/</span>${esc(n)}`; };
@@ -102,7 +103,7 @@ const pagePath = (repo) => `/t/${repo}/`;
 
 function row(it, i, { rank = true } = {}) {
   const s = c.scanOf(it);
-  return `<li class="row">${rank ? `<span class="rank">${i + 1}</span>` : ''}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(it.desc || 'No description.')}</span></a><span class="row-meta">${kindBadge(it.kind)}${gainText(c.gain(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(s)}</span></li>`;
+  return `<li class="row">${rank ? `<span class="rank">${i + 1}</span>` : ''}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(it.desc || 'No description.')}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}${gainText(c.gain(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(s)}</span></li>`;
 }
 const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === false ? ' plain' : ''}">${list.map((it, i) => row(it, i, opts)).join('')}</ol>` : '<p class="empty">Nothing here yet.</p>');
 
@@ -271,8 +272,8 @@ ${installChecksHtml(ins.checks, ins.compared)}${ins.env.length ? `<p class="fine
 for (const it of c.items) {
   const v = c.view(it, { full: true });
   const g = v.gain;
-  const kindName = v.kind === 'skill' ? 'Agent Skill' : 'MCP server';
-  const chips = [kindBadge(v.kind), v.safety && !v.lure ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : '', v.lure ? '<span class="badge badb">Likely fake</span>' : ''].filter(Boolean).join('');
+  const kindName = v.app ? 'app with MCP support' : v.kind === 'skill' ? 'Agent Skill' : 'MCP server';
+  const chips = [kindBadge(v.kind, v.app), v.safety && !v.lure ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : '', v.lure ? '<span class="badge badb">Likely fake</span>' : ''].filter(Boolean).join('');
   emit(pagePath(it.repo), layout({
     title: `${it.repo}: ${kindName}`,
     description: `${it.repo}${v.desc ? `: ${v.desc}` : ''} ${num(v.stars)} stars${g && g.v > 0 ? `, +${num(g.v)} in ${g.days} days` : ''}. How to install it and what a check of its code found.`.slice(0, 300),
@@ -280,11 +281,12 @@ for (const it of c.items) {
     noindex: !!v.lure, // never send search traffic to a fake
     jsonld: { '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: it.repo, description: v.desc, codeRepository: v.github, ...(v.license ? { license: v.license } : {}), ...(v.lang ? { programmingLanguage: v.lang } : {}), dateCreated: v.created, dateModified: v.pushed },
     body: `<div class="wrap">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/#browse">${v.kind === 'skill' ? 'Skills' : 'MCP servers'}</a> / ${esc(it.repo)}</nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/#browse">${v.app ? 'Apps with MCP support' : v.kind === 'skill' ? 'Skills' : 'MCP servers'}</a> / ${esc(it.repo)}</nav>
 <div class="t-head">
 <h1>${nameHtml(it.repo)}</h1>
 ${v.lure ? lureBox(v.lure) : ''}<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
-<div class="chips">${chips}</div>
+${v.app ? `<p class="fine">${esc(APP_NOTE)} It is left out of the MCP server lists and rankings; search still finds it. <a href="/about/#apps">Why</a></p>
+` : ''}<div class="chips">${chips}</div>
 ${v.worksWith.length && !v.lure ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}${v.categories.length && !v.lure ? `<p class="fine works">Categories: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')} <span class="seen">From words in the name, description, topics and tool names.</span></p>
 ` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a>${v.lure ? '' : `<a class="btn" href="/compare/?repos=${esc(it.repo)}">Compare</a>`}</div>
 </div>
@@ -311,11 +313,11 @@ const attention = c.scanned({ level: 'attention' });
 const review = c.scanned({ level: 'review' });
 const clean = c.scanned({ level: 'clean' });
 const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => RULES[f.r]?.title || f.r))].slice(0, 3).join(' · ');
-const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
+const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
 const flagged = c.installFlagged();
-const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
+const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
 const changed = c.toolChanges({ days: 30 });
-const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind)}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
+const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
 const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
 emit('/safety/', layout({
   title: 'Code checks of MCP servers and Agent Skills',
@@ -506,6 +508,8 @@ emit('/about/', layout({
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
 <h2 id="fakes">Fake look-alike repos</h2>
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
+<h2 id="apps">Apps with MCP support</h2>
+<p>Many big apps and libraries carry the plain <code>mcp</code> GitHub topic because they can use MCP servers or offer one among many features (workflow tools, chat apps, agent frameworks). When nothing else says the repo is an MCP server (no "mcp" in its name, no "MCP" or "Model Context Protocol" in its description, no MCP-server topic, not in the MCP Registry, no live tool list, no server.json in the repo), AgentScout labels it "App with MCP" and leaves it out of the MCP server lists, rankings, counts and categories. Search still finds it, after the servers and skills. Today: ${num(S.apps)} repos.</p>
 <h2 id="categories">Categories</h2>
 <p>Each repo is put in the <a href="/c/">categories</a> whose words appear in its name, description, GitHub topics or live tool names: "postgres" or "sqlite" for Databases, "playwright" or "browser" for Browser automation, and so on. Short or common words ("ui", "git", "tests", "markdown") count only in the name, the topics or the tool names, never in a sentence. A repo can be in several categories, or in none; a category says which words were seen, not how good a tool is at it. Search can be narrowed to one category (<code>search_tools</code> with <code>category</code>).</p>
 <h2 id="compare">Compare</h2>
@@ -527,7 +531,7 @@ emit('/404.html', layout({
 /* ---------------- data, assets, sitemap, robots, llms ---------------- */
 const compact = c.items.map((it) => {
   const g = c.gain(it); const s = c.scanOf(it);
-  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0) | (c.lureOf(it) ? 4 : 0), c.worksWithOf(it).reduce((n, w) => n | AGENT_BITS[w.id], 0)];
+  return [it.repo, it.kind === 'skill' ? 's' : 'm', (it.desc || '').slice(0, 160), it.stars, g ? g.v : null, g ? g.days : null, String(it.created).slice(0, 10), String(it.pushed).slice(0, 10), s ? s.level[0] : '', (it.list ? 1 : 0) | (it.archived ? 2 : 0) | (c.lureOf(it) ? 4 : 0) | (c.appOf(it) ? 8 : 0), c.worksWithOf(it).reduce((n, w) => n | AGENT_BITS[w.id], 0)];
 });
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data', 'catalog.json'), JSON.stringify({ updated, items: compact }));

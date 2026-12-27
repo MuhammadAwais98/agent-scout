@@ -62,3 +62,33 @@ test('a run asks the known repos after the searches, and the popular "mcp" searc
   assert.equal(r.known, KNOWN.length - 1, 'playwright-mcp came from a search');
   for (const k of KNOWN) assert.ok(r.items.has(k.repo.toLowerCase()), k.repo);
 });
+
+test('apps that only carry the plain "mcp" topic are labelled, left out of MCP server lists, and still found by search', async () => {
+  const { onlyMcpTopic } = await import('../lib/discover.js');
+  const { makeCatalog } = await import('../lib/catalog.js');
+  const { callTool } = await import('../lib/mcp.js');
+  const base = { stars: 100, created: '2025-01-01T00:00:00Z', pushed: '2026-12-20T00:00:00Z' };
+  const n8n = { ...base, repo: 'n8n-io/n8n', kind: 'mcp-server', desc: 'Workflow automation platform', topics: ['mcp', 'workflow'], stars: 200000 };
+  const server = { ...base, repo: 'acme/workflow-mcp', kind: 'mcp-server', desc: 'Workflow tools', topics: ['mcp'] };
+  const byDesc = { ...base, repo: 'acme/flows', kind: 'mcp-server', desc: 'An MCP server for workflow runs', topics: ['mcp'] };
+  const inReg = { ...base, repo: 'acme/flowkit', kind: 'mcp-server', desc: 'Workflow kit', topics: ['mcp'] };
+  const known = { ...base, repo: 'stripe/ai', kind: 'mcp-server', desc: 'Workflow and payments for agents', topics: ['mcp'] };
+  assert.equal(onlyMcpTopic(n8n), true);
+  for (const x of [server, byDesc, inReg, known]) assert.equal(onlyMcpTopic(x), x === inReg || x === known, x.repo);
+  assert.equal(onlyMcpTopic({ ...n8n, topics: ['mcp-server'] }), false);
+  assert.equal(onlyMcpTopic({ ...n8n, kind: 'skill' }), false);
+  const data = { meta: {}, items: [n8n, server, byDesc, inReg, known], scans: {}, registry: { 'acme/flowkit': { repo: 'acme/flowkit', name: 'io.github.acme/flowkit', packages: [], remotes: [] } }, history: { days: [], stars: {} }, tools: {} };
+  const c = makeCatalog(data);
+  assert.deepEqual(c.items.filter(c.appOf).map((x) => x.repo), ['n8n-io/n8n'], 'the registry and the known list show a server');
+  assert.equal(c.view(n8n).app, true);
+  assert.equal(c.stats().apps, 1);
+  assert.equal(c.stats().mcp, 4);
+  assert.ok(!c.search({ sort: 'stars', limit: 10 }).includes(n8n), 'no words: not listed');
+  const hits = c.search({ query: 'workflow', sort: 'stars', limit: 10 });
+  assert.equal(hits.at(-1), n8n, 'found by words, after the servers, even with the most stars');
+  assert.ok(!c.search({ query: 'workflow', kind: 'mcp-server', limit: 10 }).includes(n8n), 'not an MCP server');
+  const r = JSON.parse((await callTool('search_tools', { query: 'n8n' }, { data })).content[0].text);
+  assert.equal(r.results[0].kind, 'app-with-mcp-support');
+  const d = JSON.parse((await callTool('tool_details', { repo: 'n8n-io/n8n' }, { data })).content[0].text);
+  assert.match(d.appNote, /not listed as an MCP server/);
+});
