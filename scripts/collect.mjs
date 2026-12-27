@@ -96,8 +96,10 @@ const suspect = findLures([...items.values()], (it) => scans[it.repo.toLowerCase
 const need = (it) => {
   const s = scans[it.repo.toLowerCase()];
   if (suspect.has(it.repo.toLowerCase()) && (!s || s.v !== SCAN_VERSION || s.pushed !== it.pushed)) return -1;
-  if (!s || s.v !== SCAN_VERSION) return 0; // never checked (or checked by older rules)
-  if (s.pushed !== it.pushed) return 1; // new commits
+  if (!s) return 0; // never checked
+  // new commits, or checked by older rules: a new SCAN_VERSION refreshes the catalog over a few days without making
+  // never-checked repos wait
+  if (s.pushed !== it.pushed || s.v !== SCAN_VERSION) return 1;
   if (Date.parse(now) - Date.parse(s.at) > 14 * DAY) return 2; // old check
   return 9;
 };

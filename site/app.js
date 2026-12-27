@@ -83,12 +83,17 @@
         const s = d.safety;
         status.textContent = d.from === 'daily' ? `From today's daily check (${String(s.scanned).slice(0, 10)}).` : 'Checked just now.';
         const rows = (s.items || []).map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`)}</a></td></tr>`).join('');
+        const runs = [
+          s.runs ? `<p class="fine"><b>Runs automatically</b> (Claude Code hooks, without asking):</p><ul class="fine">${s.runs.hooks.map((h) => `<li>on ${esc(h.on)}${h.matcher ? ` (for ${esc(h.matcher)})` : ''}: <code>${esc(h.command)}</code> <a href="${esc(h.link)}" rel="nofollow noopener">${esc(`${h.file}:${h.line}`)}</a></li>`).join('')}</ul>` : '',
+          s.tools ? `<p class="fine"><b>Asks for these tools:</b> ${s.tools.map((x) => `<code>${esc(x)}</code>`).join(', ')}</p>` : '',
+          s.scripts ? `<p class="fine"><b>Ships ${num(s.scripts)} script${s.scripts === 1 ? '' : 's'}</b> in its skill's scripts/ folder.</p>` : '',
+        ].join('');
         const l = d.lure;
         const lure = l ? `<div class="alert" role="alert"><p class="alert-title">⚠ ${esc(l.verdict)}</p><p>${esc(l.advice)}</p><ul>${l.signs.map((x) => `<li><b>${esc(x.sign)}.</b> ${esc(x.why)}</li>`).join('')}</ul><p class="fine">Part of: ${esc(l.campaign)}. Signs, not proof. <a href="/fakes/">All fake repos we found</a></p></div>` : '';
         out.innerHTML = `<section><div class="panel"><h2 style="margin-bottom:6px"><a href="${esc(d.github)}" rel="nofollow noopener">${esc(d.repo)}</a></h2>${lure}<p class="fine">${esc(d.desc || '')}</p>
 <div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} findings · ${num(s.filesRead)} files read${s.checked?.commit ? ` · commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''} · ★ ${num(d.stars)}</span></div>
 ${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
-${rows ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="fine">None of our checks matched in the files we read.</p>'}
+${runs}${rows ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="fine">None of our checks matched in the files we read.</p>'}
 <p class="fine">Automated pattern checks: a finding means a person should look at that line, and "no issues found" is not a guarantee. ${d.inCatalog !== false && d.from === 'daily' ? `<a href="/t/${esc(d.repo)}/">Full page</a> · ` : ''}<a href="/about/#checks">How the checks work</a></p></div></section>`;
         history.replaceState(null, '', `/check/?repo=${encodeURIComponent(d.repo)}`);
       } catch (e) {

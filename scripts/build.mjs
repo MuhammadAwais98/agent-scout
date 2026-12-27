@@ -200,14 +200,24 @@ ${t.count > list.length ? `<p class="fine">Showing ${list.length} of ${num(t.cou
 <p class="fine">This is the list the server itself gives to an MCP client, read without calling any tool. "read-only" and "can change or delete" are the server's own hints. A server can give different tools to different clients, or change them later.</p></section>`;
 }
 
+/** What runs by itself (Claude Code hooks) and what a skill asks for, as facts next to the findings. */
+function runsHtml(s) {
+  const r = s.runs;
+  const out = [];
+  if (r) out.push(`<div class="runs"><p class="fine"><b>Runs automatically</b> (Claude Code hooks, without asking):</p><ul class="fine">${r.hooks.map((h) => `<li>on ${esc(h.on)}${h.matcher ? ` (for ${esc(h.matcher)})` : ''}: <code>${esc(h.command)}</code> <a href="${esc(h.link)}" rel="nofollow noopener">${esc(`${h.file}:${h.line}`)}</a></li>`).join('')}</ul>${r.total > r.hooks.length ? `<p class="fine">Showing ${r.hooks.length} of ${num(r.total)} hooks.</p>` : ''}</div>`);
+  if (s.tools) out.push(`<p class="fine"><b>Asks for these tools:</b> ${s.tools.map((x) => `<code>${esc(x)}</code>`).join(', ')}</p>`);
+  if (s.scripts) out.push(`<p class="fine"><b>Ships ${num(s.scripts)} script${s.scripts === 1 ? '' : 's'}</b> in its skill's scripts/ folder.</p>`);
+  return out.length ? `${out.join('\n')}\n` : '';
+}
+
 function safetyHtml(v) {
   const s = v.safety;
   if (!s) return `<p class="note">Not checked yet. Popular repos are checked first; <a href="/check/?repo=${encodeURIComponent(v.repo)}">check this one now</a>.</p>`;
   const items = s.items || [];
   return `<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} finding${s.findings === 1 ? '' : 's'} · ${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}${s.checked?.commit ? ` at commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''}</span></div>
 ${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
-${items.length ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${items.map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></td></tr>`).join('')}</tbody></table>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : '<p class="fine">None of our checks matched in the files we read.</p>'}
-<p class="fine">Automated pattern checks of up to 30 files (code, SKILL.md, package files). A finding means a person should look at that line; tests and examples count lower. "No issues found" is not a guarantee. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
+${runsHtml(s)}${items.length ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${items.map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></td></tr>`).join('')}</tbody></table>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : '<p class="fine">None of our checks matched in the files we read.</p>'}
+<p class="fine">Automated pattern checks of up to 30 files (hooks, code, SKILL.md, package files), and up to 6 more that a hook runs. A finding means a person should look at that line; tests and examples count lower. "No issues found" is not a guarantee. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
 }
 
 /** Next to the commands: what the code check read (date, commit), and that it read the source, not the package. */
@@ -282,7 +292,8 @@ emit('/safety/', layout({
   body: `<div class="wrap prose" style="padding-top:40px"><h1>Code checks</h1>
 <p class="lead">Before your agent installs an MCP server or a skill, it is worth knowing what is in it. Every day AgentScout reads the code of popular and new repos and runs plain pattern checks. Each finding links to the exact line, so you can judge it yourself.</p>
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
-<p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p></div>
+<p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
+<p class="fine">Each repo page also lists the Claude Code hooks that run by themselves (event and command), the tools a skill asks for in <code>allowed-tools</code> and how many scripts it ships. <a href="/about/#checks">Every check, in plain words</a></p></div>
 <section><div class="wrap"><div class="sec-head"><h2>Needs attention</h2><p>At least one high-severity finding, most starred first.</p></div>${checkRows(attention)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>Review suggested</h2><p>At least one medium-severity finding.</p></div>${checkRows(review)}</div></section>
 <section><div class="wrap"><div class="sec-head"><h2>No issues found</h2><p>None of the checks matched in the files read.</p></div>${checkRows(clean, 40)}</div></section>`,
@@ -370,9 +381,10 @@ emit('/about/', layout({
 <li><b>The hosted servers themselves</b>: for servers the MCP Registry lists with a public URL, AgentScout connects every day like an MCP client and asks for the list of tools (it never calls one). The tool descriptions are what your model reads, so they get the same checks as code, at the highest severity.</li>
 <li><b>Our own daily measurements</b>: the stars of every repo, each day the collector runs. "+120 ★ 7d" means 120 more stars than we measured 7 days earlier. A repo created inside that window is counted from zero on its creation day.</li></ul>
 <h2 id="checks">The code checks</h2>
-<p>For each repo AgentScout reads up to 30 files: every SKILL.md, the package files (package.json, pyproject.toml), the main code files and the README. Generated folders such as node_modules and dist are skipped. Then it runs these checks:</p>
+<p>For each repo AgentScout reads up to 30 files: Claude Code hook files (<code>hooks/hooks.json</code>, <code>.claude-plugin/plugin.json</code>, <code>.claude/settings.json</code>), every SKILL.md, the package files (package.json, pyproject.toml), the main code files and the README, plus up to 6 more that a hook runs or points to. Generated folders such as node_modules and dist are skipped. Then it runs these checks:</p>
 <ul>${Object.values(RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
 <p>It also notes what the code can do: ${Object.values(CAPABILITIES).map((x) => esc(x.toLowerCase())).join(', ')}. These are not findings: many good servers need them. They tell you what you are giving the agent.</p>
+<p><b>What runs by itself.</b> A Claude Code plugin can ship hooks: commands that run without asking on events such as SessionStart, UserPromptSubmit or PreToolUse. The page lists each one with its event, command and line. A skill's SKILL.md can list the tools it may use without asking (<code>allowed-tools</code>), and it can ship a <code>scripts/</code> folder; the page says which tools and how many scripts. A hook that downloads and runs a script, or names keys and credentials, is high; one that uses the network on every prompt or tool call is medium; a skill that asks for Bash with no limit is low.</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
 <h2 id="works">Works with</h2>
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
@@ -380,7 +392,7 @@ emit('/about/', layout({
 <p>Some repos copy the name of a real tool and send you to a download. AgentScout looks for the signs across the whole catalog: the same name from at least three accounts within a few days with nearly the same stars, at least four repos made on one day with stars within 2% of each other, a README that sends you to a file host or a separate download page, invisible characters at the top of the README, and a new repo named exactly like a well-known AI or agent project under an account that is not the project's own (a weak sign: forks, the project's own accounts and repos that say they are a mirror or a port are left out). One strong sign, or two weak ones, and the repo is marked as a likely fake, left out of every list and answer, and shown on <a href="/fakes/">Fake repos</a>.</p>
 <h2>Limits</h2>
 <ul><li>Pattern checks find patterns. They do not run the code, and code that is careful to hide can pass them. A security project that documents attacks will show findings.</li>
-<li>Only up to 30 files of each repo are read, and only public GitHub repos.</li>
+<li>Only up to 30 files of each repo are read (and up to 6 that hooks name), and only public GitHub repos.</li>
 <li>Repos are checked again when they get new commits, and at least every two weeks.</li></ul>
 <h2>Who makes it</h2>
 <p>AgentScout is made by <a href="https://www.solutionwing.pk/">SolutionWing</a>, a software company in Pakistan. Found a wrong result, or want your repo checked again? Use <a href="/check/">Check a repo</a> with "fresh", or open an issue on our GitHub.</p></div>`,

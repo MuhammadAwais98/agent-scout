@@ -138,6 +138,8 @@ h3 { font-size: 18px; margin: 0 0 8px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .works { margin-top: 12px; }
 .works .seen { display: block; margin-top: 4px; }
+.runs ul { margin: 4px 0 10px; padding-left: 20px; }
+.runs code { word-break: break-all; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 .grid6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .grid6 > div { background: var(--panel); padding: 14px 16px; }
