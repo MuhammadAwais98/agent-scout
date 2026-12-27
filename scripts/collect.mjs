@@ -26,6 +26,7 @@ const DATA = join(ROOT, 'data');
 const CACHE = join(ROOT, 'cache'); // used by the collector only, not deployed with the functions
 const env = (k, d) => (process.env[k] ? Number(process.env[k]) : d);
 const MAX_SCANS = env('MAX_SCANS', 220);
+const MAX_RELEASES = env('MAX_RELEASES', 40); // release commits checked a day (see step 5)
 const BUDGET_MIN = env('TIME_BUDGET_MIN', 22);
 const REGISTRY_MIN = env('REGISTRY_MIN', 9);
 const DROP_AFTER_DAYS = 14; // a repo no search brought back for two weeks leaves the catalog
@@ -144,6 +145,31 @@ log(`package sources: ${srcAsked} registry entries with an npm or PyPI package`)
 const prevVulns = Object.fromEntries(Object.entries(prevRegistry).filter(([, e]) => e.vulns).map(([k, e]) => [k, e.vulns]));
 const vulns = await knownVulns(registry, prevVulns, { log });
 for (const [k, v] of Object.entries(vulns)) if (registry[k]) registry[k] = { ...registry[k], vulns: v };
+
+// "we installed what we reviewed": when npm provenance says the package was built from a commit of this repo that the
+// code check did not read (the check reads the default branch, a release is built from its tag), that commit is
+// checked too, once per commit. Kept with the registry entry, so a new code check of the branch does not drop it.
+const releaseQueue = [];
+for (const [k, e] of Object.entries(registry)) {
+  const found = Object.entries(e.src || {}).find(([pk, x]) => pk.startsWith('npm:') && /^[0-9a-f]{40}$/.test(x.prov?.commit || '') && (x.prov.repo.toLowerCase() === k || x.prov.moved));
+  if (!found) continue;
+  const [pk, x] = found;
+  const old = prevRegistry[k]?.release;
+  if (old?.sha === x.prov.commit) { registry[k] = { ...registry[k], release: old }; continue; }
+  if (scans[k]?.sha === x.prov.commit) continue; // the code check read that commit
+  releaseQueue.push([k, pk.slice(4), x]);
+  if (old) registry[k] = { ...registry[k], release: old }; // until the new release commit is checked
+}
+let releasesDone = 0;
+await pool(releaseQueue.slice(0, MAX_RELEASES), 3, async ([k, pkg, x]) => {
+  const it = items.get(k);
+  if (!it) return;
+  const s = await scanRepo(gh, it, { at: x.prov.commit });
+  if (!s) return;
+  registry[k] = { ...registry[k], release: { sha: x.prov.commit, pkg, version: x.pv || '', at: s.at, v: s.v, level: s.level, total: s.total, findings: s.findings.slice(0, 15), caps: s.caps, ...(s.capAt ? { capAt: s.capAt } : {}), files: s.files } };
+  releasesDone += 1;
+}, () => Date.now() > deadline - 60e3 || gh.stats.limited.core);
+log(`release commits: ${releasesDone} checked today, ${releaseQueue.length - releasesDone} waiting, ${Object.values(registry).filter((e) => e.release).length} on file`);
 
 const probes = [];
 for (const [k, e] of Object.entries(registry)) {

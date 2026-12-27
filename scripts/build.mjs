@@ -280,6 +280,14 @@ function installChecksHtml(list, compared) {
 `;
 }
 
+/** The check of the commit an npm package was built from (when the daily check read another commit). */
+function releaseHtml(r) {
+  if (!r) return '';
+  const sev = (s) => `<span class="sev sev-${esc(s)}">${esc(s)}</span>`;
+  return `<div class="install-checks" id="release"><h3>The release you install, checked</h3><p class="fine">${esc(r.package)} ${esc(r.version)} was built from commit <a href="${esc(r.commitUrl)}" rel="nofollow noopener"><code>${esc(r.commit.slice(0, 7))}</code></a>, as npm's provenance statement says. AgentScout checked that commit on ${esc(String(r.at).slice(0, 10))}: <span class="lvl lvl-${esc(r.level)}">${esc(r.label)}</span>${r.findings ? `, ${num(r.findings)} finding${r.findings === 1 ? '' : 's'}` : ''}. The code check further down is for the default branch.</p>${r.items.length ? `<ul class="fine">${r.items.slice(0, 8).map((f) => `<li>${sev(f.severity)} <b>${esc(f.title)}</b> at <a href="${esc(f.link)}" rel="nofollow noopener"><code>${esc(`${f.file}:${f.line}`)}</code></a></li>`).join('')}</ul>` : ''}</div>
+`;
+}
+
 /** Known advisories (OSV.dev) for the package version the install command runs. */
 const vulnWhere = (x) => (x.dep ? `in ${x.dep.direct ? 'its dependency' : 'an indirect dependency'} ${x.dep.name} ${x.dep.version} (of ${x.package} ${x.version})` : `in ${x.package} ${x.version}`);
 const scopeText = (scope) => scope.map((s) => `${s.package} ${s.version}${s.tree ? ` and its ${num(s.depCount || 0)} dependencies` : ' (deps.dev has no dependency tree for this version, so only the package)'}`).join('; ');
@@ -321,7 +329,7 @@ function installHtml(v) {
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
 <div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
 ${checkLine(v)}
-${installChecksHtml(ins.checks, ins.compared)}${vulnsHtml(ins.vulns, ins.vulnScope)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
+${installChecksHtml(ins.checks, ins.compared)}${releaseHtml(ins.release)}${vulnsHtml(ins.vulns, ins.vulnScope)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
 ` : ""}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
@@ -570,7 +578,7 @@ emit('/about/', layout({
 <p>The install command on a repo page comes from the official MCP Registry (only when the registry namespace is verified for the repo's owner), and the code check reads the repo on GitHub. AgentScout compares the two every day, and the package itself: the source repo the npm or PyPI package names on its own page (read once a week; a renamed or moved repo counts as the same), the package the README runs, the name and version in the repo's package.json, pyproject.toml and server.json, and for skills the name in each SKILL.md and the folders a plugin marketplace lists. Each repo page lists what does not match, with where it was seen:</p>
 <ul>${Object.values(INSTALL_RULES).map((r) => `<li><b>${esc(r.title)}.</b> ${esc(r.why)}</li>`).join('')}</ul>
 <p>A package that names another source repo, or that npm's provenance says was built from another repo, is medium; the others are low or a note. These are separate from the code check's level.</p>
-<p id="provenance"><b>npm provenance.</b> When an npm package was published with provenance, the repo page says which repo and workflow GitHub Actions built it from. The maintainers and the publishing account are compared with the version read before, and a change is shown for 30 days (account names only, never e-mail addresses). ${esc(PROVENANCE_NOTE)}</p>
+<p id="provenance"><b>npm provenance.</b> When an npm package was published with provenance, the repo page says which repo, workflow and commit GitHub Actions built it from. The daily code check reads the default branch, while a release is usually built from an older tag; when the commit npm names is not the one the check read, AgentScout checks that commit too (once per commit, up to 40 a day) and shows the result under the install commands as \"The release you install, checked\": so what you install is what was checked. The maintainers and the publishing account are compared with the version read before, and a change is shown for 30 days (account names only, never e-mail addresses). ${esc(PROVENANCE_NOTE)}</p>
 <p><b>Levels.</b> "Needs attention": at least one high-severity finding. "Review suggested": at least one medium one. "No issues found": nothing matched. Findings in tests, examples and fixtures count one level lower. Keys are never copied: a finding says only which kind of key and where.</p>
 <h2 id="works">Works with</h2>
 <p>A repo page says which agents an item is made for only when the repo shows it: a <code>.claude-plugin/</code> folder, a <code>.claude/skills</code> folder or SKILL.md files for Claude Code; an <code>AGENTS.md</code> file (skills only), the codex topic or a README that names Codex for Codex; a <code>.cursor-plugin/</code> folder, a <code>.cursor/</code> folder or <code>.cursorrules</code> file (skills only) or the cursor topic for Cursor; a <code>gemini-extension.json</code> file or the gemini-cli topic for Gemini CLI. Every MCP server gets "Any MCP client". Each label says what was seen; no label means nothing was seen, not that it does not work.</p>
