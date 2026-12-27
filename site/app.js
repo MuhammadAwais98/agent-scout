@@ -1,10 +1,50 @@
-// AgentScout in the browser: copy buttons, the search on the home page, the live check and the compare table. Every page works
+// AgentScout in the browser: the dark mode button, copy buttons, install tabs, the search on the home page, the live check and the compare table. Every page works
 // without this file; it only adds to it.
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const short = (n) => (typeof n !== 'number' ? '–' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
   const num = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : '–');
   const LEVELS = { c: ['clean', 'No issues found'], r: ['review', 'Review suggested'], a: ['attention', 'Needs attention'] };
+  const hue = (o) => { let h = 0; for (const ch of String(o).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  const avatar = (repo) => { const o = String(repo).split('/')[0] || '?'; return `<span class="av" style="--h:${hue(o)}" aria-hidden="true">${esc(o.replace(/[^a-z0-9]/gi, '').charAt(0) || '?')}</span>`; };
+
+  // ---- dark mode: follows the system until the button is pressed, then the choice is kept (localStorage)
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch { saved = null; }
+  if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
+  const themeBtn = document.getElementById('theme');
+  if (themeBtn) {
+    const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+    const sync = () => { const d = isDark(); themeBtn.setAttribute('aria-pressed', String(d)); themeBtn.title = d ? 'Light mode' : 'Dark mode'; };
+    themeBtn.hidden = false; sync();
+    themeBtn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch { /* private mode: this page only */ }
+      sync();
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', sync);
+  }
+
+  // ---- install commands: one tab per client when there are several (without this script they are all shown)
+  document.querySelectorAll('.steps[data-tabs]').forEach((box, n) => {
+    const blocks = [...box.children].filter((x) => x.classList.contains('codeblock'));
+    if (blocks.length < 2) return;
+    const tabs = document.createElement('div');
+    tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Install for');
+    const show = (i) => blocks.forEach((b, j) => { b.hidden = i !== j; tabs.children[j].setAttribute('aria-selected', String(i === j)); tabs.children[j].tabIndex = i === j ? 0 : -1; });
+    blocks.forEach((b, i) => {
+      const t = document.createElement('button');
+      t.type = 'button'; t.setAttribute('role', 'tab'); t.id = `tab-${n}-${i}`;
+      t.textContent = b.querySelector('.step-label')?.textContent || `Option ${i + 1}`;
+      b.setAttribute('role', 'tabpanel'); b.setAttribute('aria-labelledby', t.id);
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = (i + (e.key === 'ArrowRight' ? 1 : blocks.length - 1)) % blocks.length; show(k); tabs.children[k].focus(); } });
+      tabs.append(t);
+    });
+    box.classList.add('tabbed'); box.before(tabs); show(0);
+  });
 
   // ---- copy buttons (also on content added later)
   document.addEventListener('click', async (e) => {
@@ -31,7 +71,7 @@
       const [repo, k, desc, stars, gv, gd, , , lv, fl] = x;
       const [o, n] = repo.split('/');
       const lvl = LEVELS[lv];
-      return `<li class="row"><a class="row-main" href="/t/${esc(repo)}/"><span class="row-name"><span class="own">${esc(o)}/</span>${esc(n)}</span><span class="row-desc">${esc(desc || 'No description.')}</span></a><span class="row-meta">${fl & 8 ? '<span class="badge" title="An app or library that supports MCP, not an MCP server">App with MCP</span>' : k === 's' ? '<span class="badge skill">Skill</span>' : '<span class="badge mcp">MCP</span>'}${gv > 0 ? `<span class="gain">+${short(gv)} ★ ${gd}d</span>` : ''}<span class="starc">★ ${short(stars)}</span>${lvl ? `<span class="lvl lvl-${lvl[0]}">${lvl[1]}</span>` : '<span class="lvl lvl-none">Not checked yet</span>'}</span></li>`;
+      return `<li class="row">${avatar(repo)}<a class="row-main" href="/t/${esc(repo)}/"><span class="row-name"><span class="own">${esc(o)}/</span>${esc(n)}</span><span class="row-desc">${esc(desc || 'No description.')}</span></a><span class="row-meta">${fl & 8 ? '<span class="badge" title="An app or library that supports MCP, not an MCP server">App with MCP</span>' : k === 's' ? '<span class="badge skill">Skill</span>' : '<span class="badge mcp">MCP</span>'}${gv > 0 ? `<span class="gain">+${short(gv)} ★ ${gd}d</span>` : ''}<span class="starc">★ ${short(stars)}</span>${lvl ? `<span class="lvl lvl-${lvl[0]}">${lvl[1]}</span>` : '<span class="lvl lvl-none">Not checked yet</span>'}</span></li>`;
     };
     const render = () => {
       box.innerHTML = list.length ? `<ol class="rows plain">${list.slice(0, shown).map(rowHtml).join('')}</ol>` : '<p class="empty">Nothing matched. Try fewer or more general words.</p>';
@@ -82,7 +122,7 @@
         if (!r.ok || d.error) throw new Error(d.error || `Error ${r.status}`);
         const s = d.safety;
         status.textContent = d.from === 'daily' ? `From today's daily check (${String(s.scanned).slice(0, 10)}).` : 'Checked just now.';
-        const rows = (s.items || []).map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`)}</a></td></tr>`).join('');
+        const rows = (s.items || []).map((f) => `<div class="finding"><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}<span class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`)}</a></span></div>`).join('');
         const runs = [
           s.runs ? `<p class="fine"><b>Runs automatically</b> (Claude Code hooks, without asking):</p><ul class="fine">${s.runs.hooks.map((h) => `<li>on ${esc(h.on)}${h.matcher ? ` (for ${esc(h.matcher)})` : ''}: <code>${esc(h.command)}</code> <a href="${esc(h.link)}" rel="nofollow noopener">${esc(`${h.file}:${h.line}`)}</a></li>`).join('')}</ul>` : '',
           s.tools ? `<p class="fine"><b>Asks for these tools:</b> ${s.tools.map((x) => `<code>${esc(x)}</code>`).join(', ')}</p>` : '',
@@ -91,9 +131,9 @@
         const l = d.lure;
         const lure = l ? `<div class="alert" role="alert"><p class="alert-title">⚠ ${esc(l.verdict)}</p><p>${esc(l.advice)}</p><ul>${l.signs.map((x) => `<li><b>${esc(x.sign)}.</b> ${esc(x.why)}</li>`).join('')}</ul><p class="fine">Part of: ${esc(l.campaign)}. Signs, not proof. <a href="/fakes/">All fake repos we found</a></p></div>` : '';
         out.innerHTML = `<section><div class="panel"><h2 style="margin-bottom:6px"><a href="${esc(d.github)}" rel="nofollow noopener">${esc(d.repo)}</a></h2>${lure}<p class="fine">${esc(d.desc || '')}</p>
-<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} findings · ${num(s.filesRead)} files read${s.checked?.commit ? ` · commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''} · ★ ${num(d.stars)}</span></div>
+<div class="verdict v-${esc(s.level)}"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} findings · ${num(s.filesRead)} files read${s.checked?.commit ? ` · commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''} · ★ ${num(d.stars)}</span></div>
 ${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
-${runs}${rows ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="fine">None of our checks matched in the files we read.</p>'}
+${runs}${rows ? `<div class="flist">${rows}</div>` : '<p class="fine">None of our checks matched in the files we read.</p>'}
 <p class="fine">Automated pattern checks: a finding means a person should look at that line, and "no issues found" is not a guarantee. ${d.inCatalog !== false && d.from === 'daily' ? `<a href="/t/${esc(d.repo)}/">Full page</a> · ` : ''}<a href="/about/#checks">How the checks work</a></p></div></section>`;
         history.replaceState(null, '', `/check/?repo=${encodeURIComponent(d.repo)}`);
       } catch (e) {

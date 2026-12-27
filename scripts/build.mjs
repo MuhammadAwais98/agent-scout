@@ -51,6 +51,11 @@ function emit(path, html, { sitemap = true } = {}) {
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><path d="M16 16 L16 1.5 A14.5 14.5 0 0 1 29.6 11 Z" fill="#0b7a5f" fill-opacity=".85"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/><circle cx="23.5" cy="9" r="2" fill="#3fcf9f"/></svg>`;
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14181f"/><circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M16 16 L16 5 A11 11 0 0 1 26.4 12.4 Z" fill="#3fcf9f"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>`;
 
+const MOON = '<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const SUN = '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+// a letter avatar for a repo's owner, in a colour from its name (no request to GitHub: the CSP allows no other images)
+const hue = (s) => { let h = 0; for (const ch of String(s).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const avatar = (repo) => { const o = String(repo).split('/')[0] || '?'; return `<span class="av" style="--h:${hue(o)}" aria-hidden="true">${esc(o.replace(/[^a-z0-9]/gi, '').charAt(0) || '?')}</span>`; };
 const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/c/', 'Categories'], ['/safety/', 'Code checks'], ['/fakes/', 'Fake repos'], ['/check/', 'Check a repo'], ['/about/', 'About']];
 
 function layout({ title, description, path, body, jsonld = null, noindex = false }) {
@@ -77,10 +82,12 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap">
+<header class="top"><div class="wrap"><div class="bar">
 <a class="brand" href="/">${LOGO}<span>AgentScout</span><small>by SolutionWing</small></a>
-<nav class="nav" aria-label="Main">${NAV.map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<a class="cta" href="/connect/">Add to your agent</a></nav>
-</div></header>
+<nav class="nav" aria-label="Main">${NAV.map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+<button type="button" class="theme" id="theme" hidden aria-label="Dark mode" aria-pressed="false">${MOON}${SUN}</button>
+<a class="cta" href="/connect/">Add to your agent</a>
+</div></div></header>
 <main id="main">
 ${body}
 </main>
@@ -107,7 +114,7 @@ const pagePath = (repo) => `/t/${repo}/`;
 
 function row(it, i, { rank = true } = {}) {
   const s = c.scanOf(it);
-  return `<li class="row">${rank ? `<span class="rank">${i + 1}</span>` : ''}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(it.desc || 'No description.')}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}${gainText(c.gain(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(s)}</span></li>`;
+  return `<li class="row">${rank ? `<span class="rank">${i + 1}</span>` : ''}${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(it.desc || 'No description.')}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}${gainText(c.gain(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(s)}</span></li>`;
 }
 const rows = (list, opts) => (list.length ? `<ol class="rows${opts?.rank === false ? ' plain' : ''}">${list.map((it, i) => row(it, i, opts)).join('')}</ol>` : '<p class="empty">Nothing here yet.</p>');
 
@@ -147,11 +154,12 @@ emit('/', layout({
   path: '/',
   jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'AgentScout', url: `${SITE}/`, publisher: { '@type': 'Organization', name: 'SolutionWing', url: 'https://www.solutionwing.pk/' } },
   body: `<div class="wrap">
-<div class="hero">
+<div class="hero"><div>
 <span class="eyebrow"><span class="pulse"></span>Updated ${esc(updatedDay)} · ${num(S.tracked)} MCP servers and skills</span>
 <h1>What's new for your AI agent, and is it safe to install?</h1>
 <p class="lead">Every day AgentScout finds new MCP servers and Agent Skills on GitHub, measures how fast they grow, gives you the exact install command, and checks their code for hidden instructions, leaked keys and risky install scripts.</p>
-<div class="connect">
+</div>
+<div class="hero-side connect">
 <span class="connect-label">Give your agent today's data. Add AgentScout to Claude Code, or <a href="/connect/">to Claude, Cursor or VS Code</a>:</span>
 ${codeBlock(connectCmd)}
 </div>
@@ -165,6 +173,7 @@ ${codeBlock(connectCmd)}
 ${S.fakes ? `<p class="note alert-line"><b>⚠ ${num(S.fakes)} fake look-alike repos</b> in ${num(S.fakeCampaigns)} campaign${S.fakeCampaigns === 1 ? '' : 's'}: copied names, stars in a batch, downloads outside the repo. We leave them out of every list. <a href="/fakes/">See them</a></p>\n` : ''}<p class="fine">New repos: public GitHub repos tagged as an MCP server or as a skill and created in the last 7 days; a repo with both tags is in both numbers (GitHub search, ${esc((c.meta.totals?.newMcp?.at || updated).slice(0, 10))}). Star growth comes from our own daily measurements since ${esc(S.firstDay || updatedDay)}.</p>
 </div>
 
+<div class="wrap home-pair">
 <section id="rising"><div class="wrap">
 <div class="sec-head"><h2>Rising this week</h2><p>Most stars gained per day, from our daily measurements. Each row shows its own window: up to the last 7 days, or since the repo was created.</p></div>
 ${rows(rising)}
@@ -174,6 +183,7 @@ ${rows(rising)}
 <div class="sec-head"><h2>New this week</h2><p>Created in the last 7 days, most starred first.</p></div>
 ${rows(newest)}
 </div></section>
+</div>
 
 <section id="browse"><div class="wrap">
 <div class="sec-head"><h2>Browse all</h2><p class="count" id="cat-count">${num(S.tracked)} repos</p></div>
@@ -205,14 +215,17 @@ ${rows(newest)}
 /* ---------------- one page per repo ---------------- */
 function spark(series) {
   if (series.length < 2) return '';
-  const W = 600; const H = 90; const P = 8;
+  const W = 300; const H = 34; const P = 3;
   const vs = series.map(([, v]) => v); const lo = Math.min(...vs); const hi = Math.max(...vs);
   const x = (i) => P + (i * (W - 2 * P)) / (series.length - 1);
   const y = (v) => (hi === lo ? H / 2 : H - P - ((v - lo) * (H - 2 * P)) / (hi - lo));
   const pts = series.map(([, v], i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stars from ${esc(series[0][0])} (${num(series[0][1])}) to ${esc(series.at(-1)[0])} (${num(series.at(-1)[1])})"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
-<p class="fine">Stars measured by AgentScout on ${series.length} days, ${esc(series[0][0])} to ${esc(series.at(-1)[0])}.</p>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stars from ${esc(series[0][0])} (${num(series[0][1])}) to ${esc(series.at(-1)[0])} (${num(series.at(-1)[1])})"><polyline points="${pts}" fill="none" stroke="var(--accent-2)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
+const sparkNote = (series) => (series.length < 2 ? '' : `<p class="fine" style="margin:10px 0 0">Stars measured by AgentScout on ${series.length} days, ${esc(series[0][0])} to ${esc(series.at(-1)[0])}.</p>`);
+// "25 Dec 2026", or "25 Dec" (in UTC, as the data's own dates)
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dmy = (iso, year = true) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`; };
 
 const where = (f) => (f.file.startsWith('tool:') ? `live tool ${f.file.slice(5)}` : `${f.file}:${f.line}`);
 
@@ -230,9 +243,9 @@ function changesHtml(t) {
 function toolsHtml(v) {
   const t = v.liveTools;
   if (!t) return '';
-  if (!t.ok) return `<section id="tools"><h2>Tools</h2><div class="panel" style="margin-top:12px"><p class="note">We asked the hosted server at <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}; ${/sign-in|HTTP 40[13]/.test(t.error) ? 'it needs a sign-in or an API key, so its tools cannot be listed without one' : `it did not answer (${esc(t.error)})`}.</p></div></section>`;
+  if (!t.ok) return `<section id="tools" class="card"><h2>Tools</h2><div style="margin-top:12px"><p class="note">We asked the hosted server at <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}; ${/sign-in|HTTP 40[13]/.test(t.error) ? 'it needs a sign-in or an API key, so its tools cannot be listed without one' : `it did not answer (${esc(t.error)})`}.</p></div></section>`;
   const list = t.tools || [];
-  return `<section id="tools"><div class="sec-head"><h2>Tools</h2><p>${num(t.count)} tool${t.count === 1 ? '' : 's'}, asked live from <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}${t.server?.name ? ` (${esc(t.server.name)}${t.server.version ? ` ${esc(t.server.version)}` : ''})` : ''}.</p></div>
+  return `<section id="tools" class="card"><div class="sec-head"><h2>Tools</h2><p>${num(t.count)} tool${t.count === 1 ? '' : 's'}, asked live from <code>${esc(t.url)}</code> on ${esc(String(t.at).slice(0, 10))}${t.server?.name ? ` (${esc(t.server.name)}${t.server.version ? ` ${esc(t.server.version)}` : ''})` : ''}.</p></div>
 ${t.lastTry ? `<p class="note warn">The server did not answer on ${esc(String(t.lastTry.at).slice(0, 10))} (${esc(t.lastTry.error)}); this is the last list it gave.</p>` : ''}
 <div class="tools">${list.map((x) => `<details class="tool"><summary><span class="tool-name">${esc(x.name)}</span>${x.title ? ` <span class="tool-title">${esc(x.title)}</span>` : ''}${x.ro ? ' <span class="badge">read-only</span>' : ''}${x.destructive ? ' <span class="badge warnb">can change or delete</span>' : ''}<span class="tool-desc">${esc(x.desc.slice(0, 180))}${x.desc.length > 180 ? '…' : ''}</span></summary>
 <div class="tool-body"><p>${esc(x.desc || 'No description.')}</p>${x.params.length ? `<table class="findings params"><thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead><tbody>${x.params.map((p) => `<tr><td class="where">${esc(p.n)}${p.req ? ' <b title="required">*</b>' : ''}</td><td>${esc(p.t || '–')}</td><td>${esc(p.d || '')}</td></tr>`).join('')}</tbody></table>` : '<p class="fine">No parameters.</p>'}</div></details>`).join('')}</div>
@@ -250,14 +263,18 @@ function runsHtml(s) {
   return out.length ? `${out.join('\n')}\n` : '';
 }
 
+function ringSvg(n) {
+  return `<svg class="ring" viewBox="0 0 78 78" aria-hidden="true"><circle class="bg" cx="39" cy="39" r="32"/><circle class="fg" cx="39" cy="39" r="32" opacity=".9"/><text x="39" y="42" text-anchor="middle">${n > 99 ? '99+' : n}</text><text class="s" x="39" y="56" text-anchor="middle">finding${n === 1 ? '' : 's'}</text></svg>`;
+}
 function safetyHtml(v) {
   const s = v.safety;
   if (!s) return `<p class="note">Not checked yet. Popular repos are checked first; <a href="/check/?repo=${encodeURIComponent(v.repo)}">check this one now</a>.</p>`;
   const items = s.items || [];
-  return `<div class="verdict"><span class="lvl lvl-${esc(s.level)}">${esc(s.label)}</span><span class="fine">${num(s.findings)} finding${s.findings === 1 ? '' : 's'} · ${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}${s.checked?.commit ? ` at commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''}</span></div>
-${s.caps?.length ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
-${runsHtml(s)}${items.length ? `<table class="findings"><thead><tr><th>Severity</th><th>Check</th><th>Where</th></tr></thead><tbody>${items.map((f) => `<tr><td><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}</td><td class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></td></tr>`).join('')}</tbody></table>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : '<p class="fine">None of our checks matched in the files we read.</p>'}
-<p class="fine">Automated pattern checks of up to 30 files (hooks, code, SKILL.md, package files), and up to 6 more that a hook runs. A finding means a person should look at that line; tests and examples count lower. "No issues found" is not a guarantee. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
+  const meta = `${num(s.filesRead)} files read · checked ${esc(String(s.scanned).slice(0, 10))}${s.checked?.commit ? ` at commit <a href="${esc(s.checked.commitUrl)}" rel="nofollow noopener"><code>${esc(s.checked.commit.slice(0, 7))}</code></a>` : ''}`;
+  return `<div class="verdict v-${esc(s.level)}">${ringSvg(s.findings)}<div><b class="big">${esc(s.label)}</b><p>${s.findings ? `${num(s.findings)} finding${s.findings === 1 ? '' : 's'}. A finding means a person should look at that line, not that the code is harmful.` : 'None of our checks matched in the files we read.'} "No issues found" is not a guarantee either.</p><p class="fine" style="margin-top:4px">${meta}</p></div></div>
+${s.caps?.length && !v.access ? `<p class="fine">What the code can do: ${s.caps.map((x) => `<span class="badge">${esc(x)}</span>`).join(' ')}</p>` : ''}
+${runsHtml(s)}${items.length ? `<div class="flist">${items.map((f) => `<div class="finding"><span class="sev sev-${esc(f.severity)}">${esc(f.severity)}</span><b>${esc(f.title)}</b><span class="why">${esc(f.why)}</span>${f.match ? `<span class="match">${esc(f.match)}</span>` : ''}<span class="where"><a href="${esc(f.link)}" rel="nofollow noopener">${esc(where(f))}</a></span></div>`).join('')}</div>${s.findings > items.length ? `<p class="fine">Showing ${items.length} of ${num(s.findings)} findings.</p>` : ''}` : ''}
+<p class="fine">Automated pattern checks of up to 30 files (hooks, code, SKILL.md, package files), and up to 6 more that a hook runs. A finding means a person should look at that line; tests and examples count lower. <a href="/about/#checks">How the checks work</a> · <a href="/check/?repo=${encodeURIComponent(v.repo)}&amp;fresh=1">Check again now</a></p>`;
 }
 
 /** Next to the commands: what the code check read (date, commit), and that it read the source, not the package. */
@@ -284,7 +301,10 @@ function installChecksHtml(list, compared) {
 function releaseHtml(r) {
   if (!r) return '';
   const sev = (s) => `<span class="sev sev-${esc(s)}">${esc(s)}</span>`;
-  return `<div class="install-checks" id="release"><h3>The release you install, checked</h3><p class="fine">${esc(r.package)} ${esc(r.version)} was built from commit <a href="${esc(r.commitUrl)}" rel="nofollow noopener"><code>${esc(r.commit.slice(0, 7))}</code></a>, as npm's provenance statement says. AgentScout checked that commit on ${esc(String(r.at).slice(0, 10))}: <span class="lvl lvl-${esc(r.level)}">${esc(r.label)}</span>${r.findings ? `, ${num(r.findings)} finding${r.findings === 1 ? '' : 's'}` : ''}. The code check further down is for the default branch.</p>${r.items.length ? `<ul class="fine">${r.items.slice(0, 8).map((f) => `<li>${sev(f.severity)} <b>${esc(f.title)}</b> at <a href="${esc(f.link)}" rel="nofollow noopener"><code>${esc(`${f.file}:${f.line}`)}</code></a></li>`).join('')}</ul>` : ''}</div>
+  return `<section class="rel" id="release"><h2>The release you install, checked</h2><div class="big">${esc(r.package)} <small>${esc(r.version)}</small></div>
+<div class="flow"><span>npm<b>${esc(r.version)}</b></span><i aria-hidden="true">→</i><span>built from<b>${esc(r.commit.slice(0, 7))}</b></span><i aria-hidden="true">→</i><span>checked<b>${esc(dmy(r.at, false))}</b></span></div>
+<p class="res r-${esc(r.level)}">${esc(r.label)} in that commit${r.findings ? ` · ${num(r.findings)} finding${r.findings === 1 ? '' : 's'}` : ''}</p>
+<p>${esc(r.package)} ${esc(r.version)} was built from commit <a href="${esc(r.commitUrl)}" rel="nofollow noopener"><code>${esc(r.commit.slice(0, 7))}</code></a>, as npm's provenance statement says. AgentScout checked that commit on ${esc(String(r.at).slice(0, 10))}. The code check on this page is for the default branch.</p>${r.items.length ? `<ul class="fine">${r.items.slice(0, 8).map((f) => `<li>${sev(f.severity)} <b>${esc(f.title)}</b> at <a href="${esc(f.link)}" rel="nofollow noopener"><code>${esc(`${f.file}:${f.line}`)}</code></a></li>`).join('')}</ul>` : ''}</section>
 `;
 }
 
@@ -292,84 +312,128 @@ function releaseHtml(r) {
 const vulnWhere = (x) => (x.dep ? `in ${x.dep.direct ? 'its dependency' : 'an indirect dependency'} ${x.dep.name} ${x.dep.version} (of ${x.package} ${x.version})` : `in ${x.package} ${x.version}`);
 const scopeText = (scope) => scope.map((s) => `${s.package} ${s.version}${s.tree ? ` and its ${num(s.depCount || 0)} dependencies` : ' (deps.dev has no dependency tree for this version, so only the package)'}`).join('; ');
 function vulnsHtml(list, scope) {
-  if (!list?.length) return scope?.length ? `<p class="fine" id="vulns"><b>Known vulnerabilities:</b> OSV.dev lists none for ${esc(scopeText(scope))}, on ${esc(String(scope[0].at || '').slice(0, 10))}. This does not mean they are safe.</p>
+  if (!list?.length) return scope?.length ? `<section class="card" id="vulns"><h2>Known vulnerabilities</h2><div class="bignum" style="margin-top:12px"><b>0</b><p>OSV.dev lists none for ${esc(scopeText(scope))}, on ${esc(String(scope[0].at || '').slice(0, 10))}. This does not mean they are safe.</p></div></section>
 ` : '';
   const sev = (s) => (s === 'unknown' ? '<span class="badge">severity not given</span>' : `<span class="sev sev-${esc(s)}">${esc(s)}</span>`);
-  return `<div class="install-checks" id="vulns"><h3>Known vulnerabilities in this version</h3><ul class="fine">${list.slice(0, 12).map((x) => `<li>${sev(x.severity)} <a href="${esc(x.link)}" rel="nofollow noopener">${esc(x.id)}</a>${x.cve ? ` (${esc(x.cve)})` : ''} ${esc(vulnWhere(x))}: ${esc((x.summary || 'No summary').replace(/([^.!?])$/, '$1.'))}${x.fixed.length ? ` Fixed in ${esc(x.fixed.join(', '))}.` : ' No fixed version listed.'}</li>`).join('')}</ul>${list.length > 12 ? `<p class="fine">And ${num(list.length - 12)} more on OSV.dev.</p>` : ''}<p class="fine why">Looked up: ${esc(scopeText(scope || []))}. ${esc(VULN_NOTE)}</p></div>
+  return `<section class="card" id="vulns"><h2>Known vulnerabilities in this version</h2><div class="bignum" style="margin-top:12px"><b class="has">${num(list.length)}</b><p>advisor${list.length === 1 ? 'y' : 'ies'} in OSV.dev for the version the install command runs.</p></div><ul class="fine">${list.slice(0, 12).map((x) => `<li>${sev(x.severity)} <a href="${esc(x.link)}" rel="nofollow noopener">${esc(x.id)}</a>${x.cve ? ` (${esc(x.cve)})` : ''} ${esc(vulnWhere(x))}: ${esc((x.summary || 'No summary').replace(/([^.!?])$/, '$1.'))}${x.fixed.length ? ` Fixed in ${esc(x.fixed.join(', '))}.` : ' No fixed version listed.'}</li>`).join('')}</ul>${list.length > 12 ? `<p class="fine">And ${num(list.length - 12)} more on OSV.dev.</p>` : ''}<p class="fine why">Looked up: ${esc(scopeText(scope || []))}. ${esc(VULN_NOTE)}</p></section>
 `;
 }
 
 /** What the code can touch, and where that is more than its job needs (access.js). */
 const ACCESS_NOTE = 'A hint for a person, not a verdict: the capability can sit in a build script or an optional feature. Only your client (permissions, a sandbox, a container) can limit what a server or skill actually does.';
+const CAP_SHORT = { shell: 'Shell', files: 'Files', network: 'Network', browser: 'Browser' };
+const ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CAP_ICON = {
+  shell: ICON('<path d="M4 17l6-5-6-5M12 19h8"/>'),
+  files: ICON('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'),
+  network: ICON('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  browser: ICON('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>'),
+};
 function accessHtml(it, v) {
   const a = v.access;
   if (!a) return '';
   const ref = v.safety?.checked?.commit || encodeURIComponent(it.branch || 'HEAD');
   const line = (w) => { const m = String(w || '').match(/^(.*):(\d+)$/); return m ? ` <a href="https://github.com/${esc(it.repo)}/blob/${esc(ref)}/${m[1].split('/').map(encodeURIComponent).join('/')}#L${m[2]}" rel="nofollow noopener"><code>${esc(w)}</code></a>` : ''; };
-  const can = a.canDo.length ? `<ul class="fine">${a.canDo.map((c) => `<li>${esc(c.label)}${c.where ? `: first seen at${line(c.where)}` : ''}</li>`).join('')}</ul>` : '<p class="fine">The code check found no code that runs shell commands, writes or deletes files, talks to the network or drives a browser.</p>';
-  const job = v.categories.length ? `<p class="fine">Its job, from its description, topics and tool names: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')}</p>` : '<p class="fine">Its description, topics and tool names put it in no category, so its access is not compared with a job.</p>';
+  const needs = new Set(v.categories.flatMap((id) => NEEDS[id] || []));
+  const meters = Object.keys(CAPABILITIES).map((id) => {
+    const hit = a.canDo.find((x) => x.id === id);
+    const over = !!hit && v.categories.length > 0 && !needs.has(id);
+    return `<div class="meter${hit ? (over ? ' over' : ' on') : ''}"><span class="t">${CAP_ICON[id] || ''}${esc(CAP_SHORT[id] || id)}</span><span class="bar-m"></span><span class="st">${hit ? `${esc(over ? `${CAPABILITIES[id]}: more than its job usually needs` : CAPABILITIES[id])}${hit.where ? `<br>first seen at${line(hit.where)}` : ''}` : 'Not seen'}</span></div>`;
+  }).join('');
+  const none = a.canDo.length ? '' : '<p class="fine" style="margin-top:12px">The code check found no code that runs shell commands, writes or deletes files, talks to the network or drives a browser.</p>';
+  const job = v.categories.length ? `<p class="fine" style="margin-top:12px">Its job, from its description, topics and tool names: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')}</p>` : '<p class="fine" style="margin-top:12px">Its description, topics and tool names put it in no category, so its access is not compared with a job.</p>';
   const sev = (s) => (s === 'note' ? '<span class="badge">note</span>' : `<span class="sev sev-${esc(s)}">${esc(s)}</span>`);
-  const checks = a.checks.length ? `<ul class="fine">${a.checks.map((x) => `<li>${sev(x.s)} <b>${esc(x.title)}.</b> ${esc(x.text)}<span class="why">${esc(x.why)}</span></li>`).join('')}</ul>` : (v.categories.length || v.liveTools?.ok || v.kind === 'skill' ? '<p class="fine">Nothing it can do is more than its job usually needs.</p>' : '');
-  return `<section id="access"><h2>What it can touch</h2><div class="panel install-checks" style="margin-top:12px">${can}${job}${checks}<p class="fine">${esc(ACCESS_NOTE)} <a href="/about/#access">How this is worked out</a></p></div></section>
+  const checks = a.checks.length ? `<div class="install-checks"><ul class="fine">${a.checks.map((x) => `<li>${sev(x.s)} <b>${esc(x.title)}.</b> ${esc(x.text)}<span class="why">${esc(x.why)}</span></li>`).join('')}</ul></div>` : (v.categories.length || v.liveTools?.ok || v.kind === 'skill' ? '<p class="job">Nothing it can do is more than its job usually needs.</p>' : '');
+  return `<section id="access" class="card"><div class="head-row"><h2>What it can touch</h2><p class="fine">from the code check, set against its job</p></div><div class="meters">${meters}</div>${none}${checks}${job}<p class="fine">${esc(ACCESS_NOTE)} <a href="/about/#access">How this is worked out</a></p></section>
 `;
 }
 
 /** The README badge for the repo's owner, with the Markdown to copy. */
 function badgeHtml(repo, v) {
   const b = badgeValue({ level: v.safety?.level, at: v.safety?.scanned });
-  return `<section id="badge"><h2>README badge</h2><div class="panel" style="margin-top:12px">
-<p><img src="/badge/${esc(repo)}.svg" alt="AgentScout check: ${esc(b.text)}" height="20"></p>
+  return `<section id="badge" class="card"><h2>README badge</h2>
+<p style="margin:12px 0 8px"><img src="/badge/${esc(repo)}.svg" alt="AgentScout check: ${esc(b.text)}" height="20"></p>
 <p class="fine">For the repo's owner: the badge shows what the last code check found and on which day, and is rebuilt every day. "No issues found" means nothing the checks look for matched, not that the code is safe.</p>
-${codeBlock(badgeMarkdown(SITE, repo), { label: 'Markdown for the README' })}</div></section>
+${codeBlock(badgeMarkdown(SITE, repo), { label: 'Markdown for the README' })}</section>
 `;
 }
 
 function installHtml(v) {
   const ins = v.install;
   return `<p class="note${ins.source === 'template' ? ' warn' : ''}">${esc(ins.note)}${ins.source === 'registry' ? ` Registry name: <code>${esc(ins.registryName)}</code>${ins.version ? `, version ${esc(ins.version)}` : ''}.` : ''}</p>
-<div class="steps">${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
+<div class="steps"${ins.blocks.length > 1 && ins.blocks.every((b) => b.label) ? ' data-tabs' : ''}>${ins.blocks.map((b) => codeBlock(b.code, { tpl: b.tpl, label: b.label })).join('')}</div>
 ${checkLine(v)}
-${installChecksHtml(ins.checks, ins.compared)}${releaseHtml(ins.release)}${vulnsHtml(ins.vulns, ins.vulnScope)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
+${installChecksHtml(ins.checks, ins.compared)}${ins.provenance ? `<p class="fine" id="provenance"><b>npm provenance:</b> ${ins.provenance.map((p) => esc(p.text)).join(" ")} ${esc(PROVENANCE_NOTE)}</p>
 ` : ""}${ins.env.length ? `<p class="fine" style="margin-top:12px">Variables: ${ins.env.map((e) => `<code>${esc(e.n)}</code>${e.req ? ' (required)' : ''}${e.sec ? ' (secret)' : ''}`).join(', ')}</p>` : ''}
 <p class="fine" style="margin-top:12px"><a href="${esc(v.github)}#readme" rel="noopener">Read the README</a> before you install anything.</p>`;
 }
 
+/** The left column: the repo's first category (or the week's risers), most starred first, this repo marked. */
+const NB_COUNTS = c.categoryCounts();
+const nbLists = new Map();
+const LVL_DOT = (s) => (s ? s.level : 'none');
+function neighboursHtml(it, v) {
+  if (v.lure) return '';
+  const cat = v.categories[0] || '';
+  if (!nbLists.has(cat)) nbLists.set(cat, cat ? c.search({ category: cat, sort: 'stars', limit: 8 }) : c.trending({ limit: 8 }));
+  let list = nbLists.get(cat);
+  if (!list.some((x) => x.repo === it.repo)) list = [...list.slice(0, 7), it].sort((a, b) => b.stars - a.stars);
+  const head = cat ? `<a href="/c/${cat}/">${esc(categoryById(cat).label)}</a><small>${num(NB_COUNTS[cat])} repos</small>` : '<a href="/#rising">Rising this week</a>';
+  return `<aside class="card nb" aria-label="More repos like this"><h2>${head}</h2><ol>${list.map((x) => {
+    const s = c.scanOf(x); const gx = c.gain(x); const [, n] = x.repo.split('/');
+    return `<li><a href="${esc(pagePath(x.repo))}"${x.repo === it.repo ? ' aria-current="page"' : ''}>${avatar(x.repo)}<span class="t"><b>${esc(n)}</b><span>★ ${short(x.stars)}${gx && gx.v > 0 ? ` · +${short(gx.v)}` : ''}</span></span><span class="dot dot-${esc(LVL_DOT(s))}" role="img" aria-label="${esc(s ? LEVELS[s.level] : 'Not checked yet')}" title="${esc(s ? LEVELS[s.level] : 'Not checked yet')}"></span></a></li>`;
+  }).join('')}</ol><p class="fine legend"><span><span class="dot dot-clean"></span>No issues found</span><span><span class="dot dot-review"></span>Review suggested</span><span><span class="dot dot-attention"></span>Needs attention</span></p></aside>`;
+}
+
+/** The right column's facts. */
+function glanceHtml(v) {
+  let host = '';
+  try { host = v.home ? new URL(v.home).host.replace(/^www\./, '') : ''; } catch { host = ''; }
+  const kv = [['Created', dmy(v.created) || '–'], ['Forks', num(v.forks)], ['Open issues and PRs', num(v.issues)], ['Licence', v.license || 'None found'], ...(v.lang ? [['Language', v.lang]] : []), ['MCP Registry', v.inRegistry ? 'Listed' : 'Not listed'], ...(v.liveTools?.ok ? [['Live tools', num(v.liveTools.count)]] : [])];
+  return `<section class="card"><h2>At a glance</h2><dl class="kv" style="margin-top:8px">${kv.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}${host && !v.lure ? `<div><dt>Home page</dt><dd><a href="${esc(v.home)}" rel="nofollow noopener">${esc(host)}</a></dd></div>` : ''}</dl>${v.topics.length ? `<p class="fine" style="margin-top:10px">Topics: ${v.topics.map((t) => esc(t)).join(', ')}</p>` : ''}</section>`;
+}
 for (const it of c.items) {
   const v = c.view(it, { full: true });
   const g = v.gain;
   const kindName = v.app ? 'app with MCP support' : v.kind === 'skill' ? 'Agent Skill' : 'MCP server';
   const chips = [kindBadge(v.kind, v.app), v.safety && !v.lure ? lvlBadge(v.safety) : '', v.license ? `<span class="badge">${esc(v.license)}</span>` : '<span class="badge">No licence found</span>', v.lang ? `<span class="badge">${esc(v.lang)}</span>` : '', v.inRegistry ? '<span class="badge">In the MCP Registry</span>' : '', v.archived ? '<span class="badge">Archived</span>' : '', v.stale ? '<span class="badge">No commit for a year</span>' : '', v.list ? '<span class="badge">List of links</span>' : '', v.lure ? '<span class="badge badb">Likely fake</span>' : ''].filter(Boolean).join('');
+  const agents = v.worksWith.length && !v.lure;
+  const pushed = dmy(v.pushed);
+  const tiles = `<div class="tiles">
+<div class="tile"><span class="k">GitHub stars</span><span class="v">${num(v.stars)}</span>${spark(v.series)}</div>
+<div class="tile"><span class="k">${g ? `Gained since ${esc(dmy(g.since, false) || g.since)}` : 'Star gain'}</span><span class="v${g && g.v > 0 ? ' up' : ''}">${g ? `${g.v >= 0 ? '+' : ''}${num(g.v)}` : '<small>measuring</small>'}</span>${g ? `<span class="sub">in ${g.days} days</span>` : ''}</div>
+<div class="tile"><span class="k">Last commit</span><span class="v">${pushed ? `${esc(pushed.replace(/ \d{4}$/, ''))} <small>${esc(pushed.slice(-4))}</small>` : '–'}</span></div>
+<div class="tile"><span class="k">${agents ? 'Works with' : 'Forks'}</span>${agents ? `<span class="v">${v.worksWith.length} <small>${v.worksWith.length === 1 ? 'agent' : 'agents'}</small></span><span class="agents">${v.worksWith.map((w) => `<i title="Seen: ${esc(w.seen)}">${esc(w.label)}</i>`).join('')}</span>` : `<span class="v">${num(v.forks)}</span>`}</div>
+</div>`;
+  const side = v.lure ? glanceHtml(v) : `${releaseHtml(v.install.release)}${vulnsHtml(v.install.vulns, v.install.vulnScope)}${glanceHtml(v)}${badgeHtml(it.repo, v)}`;
   emit(pagePath(it.repo), layout({
     title: `${it.repo}: ${kindName}`,
     description: `${it.repo}${v.desc ? `: ${v.desc}` : ''} ${num(v.stars)} stars${g && g.v > 0 ? `, +${num(g.v)} in ${g.days} days` : ''}. How to install it and what a check of its code found.`.slice(0, 300),
     path: pagePath(it.repo),
     noindex: !!v.lure, // never send search traffic to a fake
     jsonld: { '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: it.repo, description: v.desc, codeRepository: v.github, ...(v.license ? { license: v.license } : {}), ...(v.lang ? { programmingLanguage: v.lang } : {}), dateCreated: v.created, dateModified: v.pushed },
-    body: `<div class="wrap">
+    body: `<div class="wrap repo-grid${v.lure ? ' no-list' : ''}">
+<div class="repo-main">
+<div class="card">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/#browse">${v.app ? 'Apps with MCP support' : v.kind === 'skill' ? 'Skills' : 'MCP servers'}</a> / ${esc(it.repo)}</nav>
-<div class="t-head">
-<h1>${nameHtml(it.repo)}</h1>
-${v.lure ? lureBox(v.lure) : ''}<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
-${v.app ? `<p class="fine">${esc(APP_NOTE)} It is left out of the MCP server lists and rankings; search still finds it. <a href="/about/#apps">Why</a></p>
+<div class="t-head">${avatar(it.repo)}<div>
+<h1>${nameHtml(it.repo).replace('/</span>', '/</span><wbr>')}</h1>
+<p class="t-desc">${esc(v.desc || 'No description on GitHub.')}</p>
+</div></div>
+${v.lure ? lureBox(v.lure) : ''}${v.app ? `<p class="fine">${esc(APP_NOTE)} It is left out of the MCP server lists and rankings; search still finds it. <a href="/about/#apps">Why</a></p>
 ` : ''}<div class="chips">${chips}</div>
-${v.worksWith.length && !v.lure ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}${v.categories.length && !v.lure ? `<p class="fine works">Categories: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')} <span class="seen">From words in the name, description, topics and tool names.</span></p>
-` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a>${v.lure ? '' : `<a class="btn" href="/compare/?repos=${esc(it.repo)}">Compare</a>`}</div>
+${tiles}
+${sparkNote(v.series)}
+${agents ? `<p class="fine works">Works with: ${v.worksWith.map((w) => `<span class="badge" title="Seen: ${esc(w.seen)}">${esc(w.label)}</span>`).join(' ')} <span class="seen">Seen: ${v.worksWith.map((w) => `${esc(w.label)}: ${!/\s/.test(w.seen) ? `<code>${esc(w.seen)}</code>` : esc(w.seen)}`).join(' · ')}.</span></p>\n` : ''}${v.categories.length && !v.lure ? `<p class="fine works">Categories: ${v.categories.map((id) => `<a class="badge" href="/c/${id}/">${esc(categoryById(id).label)}</a>`).join(' ')} <span class="seen">From words in the name, description, topics and tool names.</span></p>
+` : ''}<div class="actions"><a class="btn${v.lure ? '' : ' primary'}" href="${esc(v.github)}" rel="nofollow noopener">Open on GitHub</a>${v.home && !v.lure ? `<a class="btn" href="${esc(v.home)}" rel="nofollow noopener">Website</a>` : ''}${v.liveTools?.ok ? `<a class="btn" href="#tools">${num(v.liveTools.count)} tools</a>` : ''}<a class="btn" href="#install">Install</a><a class="btn" href="#check">Code check</a>${v.lure ? '' : `<a class="btn" href="/compare/?repos=${esc(it.repo)}">Compare</a>`}</div>
 </div>
-<section><div class="grid6">
-<div><b>${num(v.stars)}</b><span>stars</span></div>
-<div><b>${g ? `${g.v >= 0 ? '+' : ''}${num(g.v)}` : '–'}</b><span>${g ? `stars in ${g.days} days` : 'gain: measuring'}</span></div>
-<div><b>${num(v.forks)}</b><span>forks</span></div>
-<div><b>${num(v.issues)}</b><span>open issues and PRs</span></div>
-<div><b>${esc(String(v.created).slice(0, 10) || '–')}</b><span>created</span></div>
-<div><b>${esc(String(v.pushed).slice(0, 10) || '–')}</b><span>last commit</span></div>
-</div>
-${spark(v.series)}
-${v.topics.length ? `<p class="fine">Topics: ${v.topics.map((t) => esc(t)).join(', ')}</p>` : ''}
-</section>
+<section id="check" class="card"><h2 style="margin-bottom:14px">Code check</h2>${safetyHtml(v)}</section>
+${v.lure ? '' : accessHtml(it, v)}<section id="install" class="card"><h2 style="margin-bottom:14px">Install</h2>${v.lure ? '<p class="note warn">No install steps: this repo looks like a fake look-alike. Do not install or download anything from it.</p>' : installHtml(v)}</section>
 ${toolsHtml(v)}
-<section id="install"><h2>Install</h2><div class="panel" style="margin-top:12px">${v.lure ? '<p class="note warn">No install steps: this repo looks like a fake look-alike. Do not install or download anything from it.</p>' : installHtml(v)}</div></section>
-<section id="check"><h2>Code check</h2><div class="panel" style="margin-top:12px">${safetyHtml(v)}</div></section>
-${v.lure ? '' : accessHtml(it, v)}${v.lure ? '' : badgeHtml(it.repo, v)}</div>`,
+</div>
+<div class="repo-side">${side}</div>
+${neighboursHtml(it, v) ? `<div class="repo-list">${neighboursHtml(it, v)}</div>` : ''}
+</div>`,
   }), { sitemap: !v.lure });
   // the README badge: what the last code check found and on which day, rebuilt every day
   emit(`/badge/${it.repo}.svg`, badgeSvg({ level: v.safety?.level, at: v.safety?.scanned, lure: !!v.lure }), { sitemap: false });
@@ -380,22 +444,22 @@ const attention = c.scanned({ level: 'attention' });
 const review = c.scanned({ level: 'review' });
 const clean = c.scanned({ level: 'clean' });
 const topRules = (it) => [...new Set((c.scanOf(it)?.findings || []).map((f) => RULES[f.r]?.title || f.r))].slice(0, 3).join(' · ');
-const checkRow = (it) => `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
+const checkRow = (it) => `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}#check"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(topRules(it) || it.desc)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${lvlBadge(c.scanOf(it))}</span></li>`;
 const flagged = c.installFlagged();
-const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
+const flagRow = (it) => { const x = c.installChecksOf(it).filter((y) => y.s !== 'note'); return `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}#install-checks"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.title).filter((t, i, a) => a.indexOf(t) === i).join(' · '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${esc(x[0].s)}">${esc(x[0].s)}</span></span></li>`; };
 const broad = c.accessFlagged();
-const accessRow = (it) => { const x = c.accessOf(it).filter((y) => y.s === 'low'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#access"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.text).join(' '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-low">low</span></span></li>`; };
+const accessRow = (it) => { const x = c.accessOf(it).filter((y) => y.s === 'low'); return `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}#access"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.map((y) => y.text).join(' '))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-low">low</span></span></li>`; };
 const vulnerable = c.vulnFlagged();
 const vulnCount = (it, s) => c.vulnsOf(it).filter((x) => x.severity === s).length;
-const vulnRow = (it) => { const x = c.vulnsOf(it); const hi = vulnCount(it, 'high'); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#vulns"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(`${x.length} advisor${x.length === 1 ? 'y' : 'ies'}; worst ${vulnWhere(x[0])}: ${x[0].summary}`)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${hi ? 'high' : 'medium'}">${hi ? `${hi} high` : 'medium'}</span></span></li>`; };
+const vulnRow = (it) => { const x = c.vulnsOf(it); const hi = vulnCount(it, 'high'); return `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}#vulns"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(`${x.length} advisor${x.length === 1 ? 'y' : 'ies'}; worst ${vulnWhere(x[0])}: ${x[0].summary}`)}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span><span class="sev sev-${hi ? 'high' : 'medium'}">${hi ? `${hi} high` : 'medium'}</span></span></li>`; };
 const changed = c.toolChanges({ days: 30 });
-const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
+const changeRow = (it) => { const t = c.view(it).liveTools; const x = t.changes[0]; return `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}#changes"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(x.at.slice(0, 10))}: ${esc(changeText(x))}</span></a><span class="row-meta">${kindBadge(it.kind, c.appOf(it))}<span class="starc">★ ${short(it.stars)}</span>${x.flagged ? '<span class="sev sev-high">now flagged</span>' : ''}</span></li>`; };
 const checkRows = (list, n = 60) => (list.length ? `<ol class="rows plain">${list.slice(0, n).map(checkRow).join('')}</ol>${list.length > n ? `<p class="fine">And ${num(list.length - n)} more, on each repo's page.</p>` : ''}` : '<p class="empty">None.</p>');
 emit('/safety/', layout({
   title: 'Code checks of MCP servers and Agent Skills',
   description: `Automated checks of ${num(S.scanned)} MCP servers and Agent Skills for hidden instructions, invisible characters, keys in code and risky install scripts. Updated daily.`,
   path: '/safety/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Code checks</h1>
+  body: `<div class="wrap prose"><h1>Code checks</h1>
 <p class="lead">Before your agent installs an MCP server or a skill, it is worth knowing what is in it. Every day AgentScout reads the code of popular and new repos and runs plain pattern checks. Each finding links to the exact line, so you can judge it yourself.</p>
 <div class="stats" style="max-width:none"><div class="stat"><b>${num(S.scanned)}</b><span>repos checked</span></div><div class="stat"><b>${num(S.clean)}</b><span>no issues found</span></div><div class="stat"><b>${num(S.review)}</b><span>review suggested</span></div><div class="stat"><b>${num(S.attention)}</b><span>needs attention</span></div></div>
 <p class="fine">A finding is not a verdict. Security tools, tests and docs often contain the patterns they warn about. Read the line before you decide.</p>
@@ -411,12 +475,12 @@ emit('/safety/', layout({
 
 /* ---------------- fake look-alike repos ---------------- */
 const campaigns = c.lureCampaigns();
-const fakeRow = (it) => { const l = c.lureOf(it); return `<li class="row"><a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(l.signs.map((x) => x.title).join(' · '))}</span></a><span class="row-meta"><span class="fine">${esc(String(it.created).slice(0, 10))}</span><span class="starc">★ ${short(it.stars)}</span><span class="lvl lvl-attention">Likely fake</span></span></li>`; };
+const fakeRow = (it) => { const l = c.lureOf(it); return `<li class="row">${avatar(it.repo)}<a class="row-main" href="${esc(pagePath(it.repo))}"><span class="row-name">${nameHtml(it.repo)}</span><span class="row-desc">${esc(l.signs.map((x) => x.title).join(' · '))}</span></a><span class="row-meta"><span class="fine">${esc(String(it.created).slice(0, 10))}</span><span class="starc">★ ${short(it.stars)}</span><span class="lvl lvl-attention">Likely fake</span></span></li>`; };
 emit('/fakes/', layout({
   title: 'Fake look-alike repos of AI tools and MCP servers',
   description: `${num(S.fakes)} GitHub repos that look like fakes of AI tools, MCP servers and Agent Skills: the same name from many new accounts, stars in a batch, and downloads outside the repo. Found by AgentScout's daily check.`,
   path: '/fakes/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Fake look-alike repos</h1>
+  body: `<div class="wrap prose"><h1>Fake look-alike repos</h1>
 <p class="lead">Some GitHub repos are made to look like a real tool so that people download a program from them. AgentScout finds them in its daily check and keeps them out of every list, search and agent answer. ${S.fakes ? `Today: <b>${num(S.fakes)} repos</b> in ${num(S.fakeCampaigns)} campaign${S.fakeCampaigns === 1 ? '' : 's'}.` : 'Today we found none.'}</p>
 <div class="alert"><p class="alert-title">⚠ Do not download from these repos</p><p>Do not open the download links, files or pages they point to, and do not run them. If you need the tool, find the real project under its official account or website.</p></div>
 <h2>How we spot them</h2>
@@ -453,7 +517,7 @@ for (const cat of CATEGORIES) {
     description: `${num(n)} ${cat.label.toLowerCase()} MCP servers and Agent Skills from GitHub: most stars, rising this week and new this month, each with install steps and a check of its code. ${cat.blurb}`.slice(0, 300),
     path,
     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.title, url: `${SITE}${path}`, description: cat.blurb, mainEntity: { '@type': 'ItemList', numberOfItems: n, itemListElement: L.all.slice(0, 10).map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${pagePath(it.repo)}`, name: it.repo })) } },
-    body: `<div class="wrap prose" style="padding-top:40px">
+    body: `<div class="wrap prose">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">AgentScout</a> / <a href="/c/">Categories</a> / ${esc(cat.label)}</nav>
 <h1>${esc(cat.title)}</h1>
 <p class="lead">${esc(cat.blurb)} ${num(n)} repos in this category today: ${num(L.all.filter((it) => it.kind === 'mcp-server').length)} MCP servers and ${num(L.all.filter((it) => it.kind === 'skill').length)} skills.</p>
@@ -470,7 +534,7 @@ emit('/c/', layout({
   title: 'MCP servers and Agent Skills by category',
   description: `Browse ${num(S.tracked)} MCP servers and Agent Skills by category: ${CATEGORIES.map((x) => x.label.toLowerCase()).join(', ')}. With stars, star growth and a code check, updated daily.`.slice(0, 300),
   path: '/c/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Categories</h1>
+  body: `<div class="wrap prose"><h1>Categories</h1>
 <p class="lead">MCP servers and Agent Skills grouped by what they are for: databases, browsers, documents, memory and more. Each category page lists the rising, the new and the most starred.</p>
 <p class="fine">${esc(CAT_NOTE)} Fake look-alike repos, lists of links and archived repos are not counted.</p></div>
 <div class="wrap"><div class="cards">${CATEGORIES.map((x) => { const top = c.search({ category: x.id, sort: 'stars', limit: 3 }); return `<div class="card"><h3><a href="/c/${x.id}/">${esc(x.label)}</a></h3><p><b>${num(CAT_COUNTS[x.id])}</b> repos. ${esc(x.blurb)}</p>${top.length ? `<p class="fine">${top.map((it) => `<a href="${esc(pagePath(it.repo))}">${esc(it.repo)}</a>`).join(' · ')}</p>` : ''}</div>`; }).join('')}</div></div>`,
@@ -487,7 +551,7 @@ emit('/compare/', layout({
   title: 'Compare MCP servers and Agent Skills side by side',
   description: 'Put 2 to 4 MCP servers or Agent Skills side by side: stars and growth, last commit, licence, the agents they work with, categories, code check findings, hooks, live tools, MCP Registry listing and fake-repo signs. Facts only, no ranking.',
   path: '/compare/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Compare</h1>
+  body: `<div class="wrap prose"><h1>Compare</h1>
 <p class="lead">Put 2 to 4 MCP servers or skills side by side: stars and growth, last commit, licence, the agents they work with, categories, what the code check found, hooks that run by themselves, live tools, the MCP Registry listing and the signs of a fake look-alike repo.</p>
 <p class="fine">Facts only: AgentScout does not pick a winner, and "no issues found" is not a guarantee. The same comparison is the <code>compare</code> tool of the <a href="/connect/">AgentScout MCP server</a>.</p>
 <form id="compare-form" class="cmp-form" action="/compare/" method="get" autocomplete="off">
@@ -504,7 +568,7 @@ emit('/check/', layout({
   title: 'Check an MCP server or skill before you install it',
   description: 'Paste any public GitHub repo and AgentScout reads its code for hidden instructions aimed at the AI, invisible characters, keys in the code, install scripts and download-and-run commands.',
   path: '/check/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Check a repo</h1>
+  body: `<div class="wrap prose"><h1>Check a repo</h1>
 <p class="lead">Paste a public GitHub repo of an MCP server or a skill. AgentScout reads up to 30 of its files and shows every line that matched a check.</p>
 <form id="check-form" class="field" autocomplete="off"><input name="repo" placeholder="owner/name or https://github.com/owner/name" aria-label="GitHub repo" required><button class="btn primary" type="submit">Check</button></form>
 <p class="status" id="check-status" aria-live="polite"></p></div>
@@ -518,7 +582,7 @@ emit('/connect/', layout({
   title: 'Add AgentScout to your agent (MCP server)',
   description: `AgentScout is a free remote MCP server at ${MCP_URL}. Your agent can search MCP servers and Agent Skills, see what is new and trending, get install commands and check a repo before installing it.`,
   path: '/connect/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Add AgentScout to your agent</h1>
+  body: `<div class="wrap prose"><h1>Add AgentScout to your agent</h1>
 <p class="lead">AgentScout is a free, read-only MCP server. No account, no key. Your agent's own knowledge stops at its training date; this one is refreshed every day.</p>
 <p>Server URL: <code>${esc(MCP_URL)}</code> (Streamable HTTP)</p>
 <p class="listed"><a href="${GLAMA}"><img src="${GLAMA}/badges/score.svg" alt="AgentScout MCP connector on Glama" width="110" height="20"></a> Listed on <a href="${GLAMA}">Glama</a>, where you can see its tools and score, and in the <a href="${REGISTRY_URL}">official MCP Registry</a> as <code>${REGISTRY_NAME}</code>.</p>
@@ -532,8 +596,8 @@ emit('/connect/', layout({
 <h2>VS Code</h2><p>In <code>.vscode/mcp.json</code>:</p>${codeBlock(vscode)}
 <h2>Other apps</h2><p>Any app that supports remote MCP servers over Streamable HTTP: use the URL above.</p>
 <h2>Prompts, for other MCP clients</h2><p>The same ${PROMPTS.length} workflows are MCP prompts on the server (<code>prompts/list</code>), for any client that shows them: ${PROMPTS.map((p) => `<code>${esc(p.name)}</code>`).join(', ')}. Claude Code lists them as <code>/agentscout:&lt;name&gt; (MCP)</code>.</p>
-<h2>Tools</h2></div>
-<div class="wrap"><div class="cards">${TOOLS.map((t) => `<div class="card"><h3><span class="tool-name">${esc(t.name)}</span></h3><p>${esc(t.description)}</p></div>`).join('')}</div></div>`,
+</div>
+<section id="tools"><div class="wrap"><div class="sec-head"><h2>Tools</h2><p>${TOOLS.length} tools${TOOLS.every((t) => t.annotations?.readOnlyHint) ? ', all read-only' : ''}.</p></div><div class="cards">${TOOLS.map((t) => `<div class="card"><h3><span class="tool-name">${esc(t.name)}</span></h3><p>${esc(t.description)}</p></div>`).join('')}</div></div></section>`,
 }));
 
 /* ---------------- about ---------------- */
@@ -541,7 +605,7 @@ emit('/privacy/', layout({
   title: 'Privacy',
   description: 'What AgentScout does with the requests it receives: no accounts, no cookies, and page visits counted only as anonymous daily totals.',
   path: '/privacy/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>Privacy</h1>
+  body: `<div class="wrap prose"><h1>Privacy</h1>
 <p class="lead">AgentScout has no accounts and no cookies. It does not ask who you are, and page visits are counted only as anonymous daily totals, never with your IP address, a cookie or any id of a person.</p>
 <h2>Page visits</h2>
 <p>The pages of this site load SolutionWing's own visit counter (<code>/count.js</code>). It sends <code>www.solutionwing.pk</code> the page, the referring site, whether the screen is a phone, tablet or desktop, and roughly how long the page stayed open and how far it was scrolled. The server adds the country and city from its host's headers and keeps only daily totals: never the IP address, a cookie, any id of a person, or anything you type. Nothing is counted when your browser sends Do Not Track or Global Privacy Control.</p>
@@ -562,7 +626,7 @@ emit('/about/', layout({
   title: 'How AgentScout works',
   description: 'Where the AgentScout data comes from, how star growth is measured, what the code checks look for, and their limits.',
   path: '/about/',
-  body: `<div class="wrap prose" style="padding-top:40px"><h1>How AgentScout works</h1>
+  body: `<div class="wrap prose"><h1>How AgentScout works</h1>
 <p class="lead">AgentScout follows MCP servers and Agent Skills on GitHub, every day, and keeps what GitHub does not show: how many stars a repo gained this week, and what its code contains.</p>
 <h2>Where the data comes from</h2>
 <ul><li><b>GitHub search</b>: repos tagged as MCP servers or Agent Skills (topics such as <code>mcp-server</code>, <code>model-context-protocol</code>, <code>agent-skills</code>, <code>claude-skills</code>), the most starred, the newest of the week and the fastest rising of the last 60 days.</li>
@@ -609,7 +673,7 @@ emit('/about/', layout({
 /* ---------------- 404 ---------------- */
 emit('/404.html', layout({
   title: 'Page not found', description: 'This page does not exist.', path: '/404.html', noindex: true,
-  body: `<div class="wrap prose" style="padding:60px 0"><h1>Page not found</h1><p class="lead">This repo may have left the catalog, or the link is wrong.</p><p><a class="btn primary" href="/">Home</a> <a class="btn" href="/check/">Check a repo</a></p></div>`,
+  body: `<div class="wrap prose"><h1>Page not found</h1><p class="lead">This repo may have left the catalog, or the link is wrong.</p><p><a class="btn primary" href="/">Home</a> <a class="btn" href="/check/">Check a repo</a></p></div>`,
 }), { sitemap: false });
 
 /* ---------------- the feed: likely fakes, tool list changes, package changes, the week's new repos ---------------- */
