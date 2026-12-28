@@ -1,42 +1,42 @@
 {
   "v": 1,
-  "updated": "2026-12-27T13:54:51.918Z",
-  "ran": "2026-12-27T13:54:51.918Z",
+  "updated": "2026-12-28T07:05:58.004Z",
+  "ran": "2026-12-28T07:05:58.004Z",
   "totals": {
     "newMcp": {
-      "v": 4271,
-      "at": "2026-12-27T13:55:29.524Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-20"
+      "v": 4142,
+      "at": "2026-12-28T07:06:34.691Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-21"
     },
     "newSkills": {
-      "v": 5548,
-      "at": "2026-12-27T13:55:38.126Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-20"
+      "v": 5456,
+      "at": "2026-12-28T07:06:43.048Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-21"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-27T13:56:37.159Z",
-    "startedAt": "2026-12-27T13:56:37.159Z",
-    "servers": 46644,
-    "pages": 2
+    "syncedAt": "2026-12-28T07:07:41.209Z",
+    "startedAt": "2026-12-28T07:07:41.209Z",
+    "servers": 46924,
+    "pages": 22
   },
   "counts": {
-    "items": 2409,
-    "scans": 2179,
-    "inRegistry": 349,
+    "items": 2490,
+    "scans": 2259,
+    "inRegistry": 358,
     "untrustedRegistry": 22,
-    "liveTools": 39,
-    "historyDays": 6
+    "liveTools": 40,
+    "historyDays": 7
   },
   "run": {
-    "seconds": 230,
+    "seconds": 238,
     "searches": "24/24",
     "known": 3,
-    "apiCalls": 287,
-    "filesRead": 7348,
-    "checks": 218,
+    "apiCalls": 279,
+    "filesRead": 6886,
+    "checks": 217,
     "limited": {
       "core": false,
       "search": false
@@ -50,7 +50,11 @@
     {
       "what": "tree oxxxymiron4308/telegram-automation-tco-benchmark",
       "error": "HTTP 404"
+    },
+    {
+      "what": "tree netdata/netdata",
+      "error": "timeout"
     }
   ],
-  "errorCount": 2
+  "errorCount": 3
 }
