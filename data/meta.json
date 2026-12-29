@@ -1,42 +1,42 @@
 {
   "v": 1,
-  "updated": "2026-12-28T07:05:58.004Z",
-  "ran": "2026-12-28T07:05:58.004Z",
+  "updated": "2026-12-29T07:30:04.750Z",
+  "ran": "2026-12-29T07:30:04.750Z",
   "totals": {
     "newMcp": {
-      "v": 4142,
-      "at": "2026-12-28T07:06:34.691Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-21"
+      "v": 4201,
+      "at": "2026-12-29T07:30:42.697Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-22"
     },
     "newSkills": {
-      "v": 5456,
-      "at": "2026-12-28T07:06:43.048Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-21"
+      "v": 5510,
+      "at": "2026-12-29T07:30:51.331Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-22"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-28T07:07:41.209Z",
-    "startedAt": "2026-12-28T07:07:41.209Z",
-    "servers": 46924,
-    "pages": 22
+    "syncedAt": "2026-12-29T07:31:47.856Z",
+    "startedAt": "2026-12-29T07:31:47.856Z",
+    "servers": 47342,
+    "pages": 35
   },
   "counts": {
-    "items": 2490,
-    "scans": 2259,
-    "inRegistry": 358,
+    "items": 2609,
+    "scans": 2377,
+    "inRegistry": 376,
     "untrustedRegistry": 22,
-    "liveTools": 40,
-    "historyDays": 7
+    "liveTools": 43,
+    "historyDays": 8
   },
   "run": {
-    "seconds": 238,
+    "seconds": 234,
     "searches": "24/24",
     "known": 3,
-    "apiCalls": 279,
-    "filesRead": 6886,
-    "checks": 217,
+    "apiCalls": 264,
+    "filesRead": 6052,
+    "checks": 218,
     "limited": {
       "core": false,
       "search": false
@@ -48,13 +48,9 @@
       "error": "HTTP 404"
     },
     {
-      "what": "tree oxxxymiron4308/telegram-automation-tco-benchmark",
-      "error": "HTTP 404"
-    },
-    {
-      "what": "tree netdata/netdata",
+      "what": "tree AstrBotDevs/AstrBot",
       "error": "timeout"
     }
   ],
-  "errorCount": 3
+  "errorCount": 2
 }
