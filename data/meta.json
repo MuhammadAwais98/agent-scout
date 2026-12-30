@@ -1,42 +1,42 @@
 {
   "v": 1,
-  "updated": "2026-12-29T07:30:04.750Z",
-  "ran": "2026-12-29T07:30:04.750Z",
+  "updated": "2026-12-30T06:56:40.196Z",
+  "ran": "2026-12-30T06:56:40.196Z",
   "totals": {
     "newMcp": {
-      "v": 4201,
-      "at": "2026-12-29T07:30:42.697Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-22"
+      "v": 4164,
+      "at": "2026-12-30T06:57:16.017Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-23"
     },
     "newSkills": {
-      "v": 5510,
-      "at": "2026-12-29T07:30:51.331Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-22"
+      "v": 5717,
+      "at": "2026-12-30T06:57:24.005Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-23"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-29T07:31:47.856Z",
-    "startedAt": "2026-12-29T07:31:47.856Z",
-    "servers": 47342,
-    "pages": 35
+    "syncedAt": "2026-12-30T06:58:20.679Z",
+    "startedAt": "2026-12-30T06:58:20.679Z",
+    "servers": 47748,
+    "pages": 34
   },
   "counts": {
-    "items": 2609,
-    "scans": 2377,
-    "inRegistry": 376,
-    "untrustedRegistry": 22,
+    "items": 2726,
+    "scans": 2495,
+    "inRegistry": 384,
+    "untrustedRegistry": 23,
     "liveTools": 43,
-    "historyDays": 8
+    "historyDays": 9
   },
   "run": {
-    "seconds": 234,
+    "seconds": 184,
     "searches": "24/24",
     "known": 3,
-    "apiCalls": 264,
-    "filesRead": 6052,
-    "checks": 218,
+    "apiCalls": 268,
+    "filesRead": 6575,
+    "checks": 219,
     "limited": {
       "core": false,
       "search": false
@@ -44,13 +44,9 @@
   },
   "errors": [
     {
-      "what": "tree Beaconfirewall/beacon",
-      "error": "HTTP 404"
-    },
-    {
-      "what": "tree AstrBotDevs/AstrBot",
+      "what": "tree netdata/netdata",
       "error": "timeout"
     }
   ],
-  "errorCount": 2
+  "errorCount": 1
 }
