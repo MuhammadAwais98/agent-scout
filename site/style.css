@@ -359,6 +359,7 @@ h3 { font-size: 16.5px; margin: 0 0 8px; }
 .foot .wrap { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px 24px; }
 .foot a { color: var(--ink-2); }
 .foot nav { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+.foot-li { display: inline-flex; align-items: center; gap: 6px; } .foot-li svg { flex: none; }
 .empty { padding: 18px; color: var(--ink-3); }
 .code code { background: none; padding: 0; font-size: inherit; border-radius: 0; }
 /* long code lines scroll inside their box instead of widening the page */

@@ -27,6 +27,8 @@ const c = makeCatalog(data);
 const S = c.stats();
 const MCP_URL = `${SITE}/mcp`;
 const GLAMA = 'https://glama.ai/mcp/connectors/io.github.MuhammadAwais98/agentscout';
+// the owner's own LinkedIn profile (Muhammad Awais Siddique), where every post goes: "Follow on LinkedIn" in the footer
+const LINKEDIN = 'https://www.linkedin.com/in/muhammad-awais-siddique-a45161378/';
 const REGISTRY_NAME = 'io.github.MuhammadAwais98/agentscout';
 const REGISTRY_URL = `https://registry.modelcontextprotocol.io/v0.1/servers?search=${REGISTRY_NAME}`;
 const updated = c.meta.updated || new Date().toISOString();
@@ -94,7 +96,7 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div>AgentScout is a <a href="https://www.solutionwing.pk/">SolutionWing</a> project. Data from GitHub and the official MCP Registry, refreshed daily. Last update ${esc(updatedDay)}.<br>Not affiliated with GitHub, Anthropic or the projects listed. The code checks are automated and can be wrong both ways.</div>
-<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/c/">Categories</a><a href="/compare/">Compare</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/feed.xml">Feed</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a></nav>
+<nav aria-label="Footer"><a href="/connect/">MCP server</a><a href="/c/">Categories</a><a href="/compare/">Compare</a><a href="/safety/">Code checks</a><a href="/about/">How it works</a><a href="/feed.xml">Feed</a><a href="/llms.txt">llms.txt</a><a href="/privacy/">Privacy</a><a href="https://github.com/MuhammadAwais98/agent-scout">GitHub</a><a href="${GLAMA}">On Glama</a><a class="foot-li" href="${LINKEDIN}" target="_blank" rel="noopener noreferrer me"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M8 10.5V17M8 7.5v.01M12 17v-6.5M12 13.5c0-1.8 1.1-3 2.6-3S17 11.7 17 13.5V17"/></svg>Follow on LinkedIn</a></nav>
 </div></footer>
 <script src="/assets/app.js?v=${VERSION}" defer></script>
 <script src="/count.js" defer></script>
