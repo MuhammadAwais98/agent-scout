@@ -1,41 +1,41 @@
 {
   "v": 1,
-  "updated": "2026-12-31T06:58:52.542Z",
-  "ran": "2026-12-31T06:58:52.542Z",
+  "updated": "2027-01-01T07:23:04.139Z",
+  "ran": "2027-01-01T07:23:04.139Z",
   "totals": {
     "newMcp": {
-      "v": 4159,
-      "at": "2026-12-31T06:59:29.727Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-24"
+      "v": 4025,
+      "at": "2027-01-01T07:23:40.160Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-25"
     },
     "newSkills": {
-      "v": 5727,
-      "at": "2026-12-31T06:59:38.024Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-24"
+      "v": 5590,
+      "at": "2027-01-01T07:23:48.273Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-25"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2026-12-31T07:00:37.231Z",
-    "startedAt": "2026-12-31T07:00:37.231Z",
-    "servers": 48141,
-    "pages": 34
+    "syncedAt": "2027-01-01T07:24:42.907Z",
+    "startedAt": "2027-01-01T07:24:42.907Z",
+    "servers": 48474,
+    "pages": 35
   },
   "counts": {
-    "items": 2816,
-    "scans": 2584,
-    "inRegistry": 397,
-    "untrustedRegistry": 23,
+    "items": 2950,
+    "scans": 2716,
+    "inRegistry": 407,
+    "untrustedRegistry": 24,
     "liveTools": 45,
-    "historyDays": 10
+    "historyDays": 11
   },
   "run": {
-    "seconds": 211,
+    "seconds": 199,
     "searches": "24/24",
     "known": 3,
-    "apiCalls": 263,
-    "filesRead": 6383,
+    "apiCalls": 262,
+    "filesRead": 6225,
     "checks": 217,
     "limited": {
       "core": false,
@@ -44,15 +44,15 @@
   },
   "errors": [
     {
+      "what": "tree crngo/mcp-cli",
+      "error": "HTTP 404"
+    },
+    {
       "what": "tree netdata/netdata",
       "error": "timeout"
     },
     {
-      "what": "tree CherryHQ/cherry-studio",
-      "error": "timeout"
-    },
-    {
-      "what": "tree mudler/LocalAI",
+      "what": "tree HKUDS/nanobot",
       "error": "timeout"
     }
   ],
