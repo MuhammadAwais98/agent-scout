@@ -1,60 +1,47 @@
 {
   "v": 1,
-  "updated": "2027-01-01T07:23:04.139Z",
-  "ran": "2027-01-01T07:23:04.139Z",
+  "updated": "2027-01-02T06:52:41.184Z",
+  "ran": "2027-01-02T06:52:41.184Z",
   "totals": {
     "newMcp": {
-      "v": 4025,
-      "at": "2027-01-01T07:23:40.160Z",
-      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-25"
+      "v": 3905,
+      "at": "2027-01-02T06:53:17.186Z",
+      "q": "mcp-server OR model-context-protocol OR mcp-servers in:topics created:>2026-12-26"
     },
     "newSkills": {
-      "v": 5590,
-      "at": "2027-01-01T07:23:48.273Z",
-      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-25"
+      "v": 5300,
+      "at": "2027-01-02T06:53:25.711Z",
+      "q": "agent-skills OR claude-skills OR claude-code-skills OR skill-md in:topics created:>2026-12-26"
     }
   },
   "registry": {
     "complete": true,
     "cursor": "",
-    "syncedAt": "2027-01-01T07:24:42.907Z",
-    "startedAt": "2027-01-01T07:24:42.907Z",
-    "servers": 48474,
-    "pages": 35
+    "syncedAt": "2027-01-02T06:54:22.477Z",
+    "startedAt": "2027-01-02T06:54:22.477Z",
+    "servers": 48864,
+    "pages": 48
   },
   "counts": {
-    "items": 2950,
-    "scans": 2716,
-    "inRegistry": 407,
+    "items": 3046,
+    "scans": 2810,
+    "inRegistry": 417,
     "untrustedRegistry": 24,
-    "liveTools": 45,
-    "historyDays": 11
+    "liveTools": 46,
+    "historyDays": 12
   },
   "run": {
-    "seconds": 199,
+    "seconds": 198,
     "searches": "24/24",
     "known": 3,
-    "apiCalls": 262,
-    "filesRead": 6225,
-    "checks": 217,
+    "apiCalls": 255,
+    "filesRead": 6389,
+    "checks": 220,
     "limited": {
       "core": false,
       "search": false
     }
   },
-  "errors": [
-    {
-      "what": "tree crngo/mcp-cli",
-      "error": "HTTP 404"
-    },
-    {
-      "what": "tree netdata/netdata",
-      "error": "timeout"
-    },
-    {
-      "what": "tree HKUDS/nanobot",
-      "error": "timeout"
-    }
-  ],
-  "errorCount": 3
+  "errors": [],
+  "errorCount": 0
 }
