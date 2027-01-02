@@ -52,3 +52,26 @@ test('the light/dark script: one small file in <head> on every page, copied as i
   });
   assert.deepEqual(bad, []);
 });
+
+test('SolutionWing videos card: on the home page only, its script in <head>, and the CSP lets it load, fetch and show thumbnails', () => {
+  // runs after the build of the first test in this file
+  const dist = join(ROOT, 'dist');
+  const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  const head = home.slice(0, home.indexOf('</head>'));
+  assert.equal((head.match(/<script src="https:\/\/www\.solutionwing\.pk\/embed\/videos\.js" defer><\/script>/g) || []).length, 1);
+  // inside the main content, in a section card of its own, after the last home section and before the footer
+  const main = home.slice(home.indexOf('<main id="main">'), home.indexOf('</main>'));
+  assert.match(main, /<section id="videos"><div class="wrap"><sw-videos><\/sw-videos><\/div><\/section>\s*$/);
+  assert.equal((home.match(/<sw-videos/g) || []).length, 1);
+  const html = readdirSync(dist, { recursive: true }).filter((f) => String(f).endsWith('.html') && String(f) !== 'index.html');
+  const elsewhere = html.filter((f) => /<sw-videos|embed\/videos\.js/.test(readFileSync(join(dist, f), 'utf8')));
+  assert.deepEqual(elsewhere, []);
+
+  const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
+  const csp = vercel.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value;
+  const dir = (name) => csp.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name) || [];
+  assert.ok(dir('script-src').includes('https://www.solutionwing.pk'), csp);
+  assert.ok(dir('connect-src').includes('https://www.solutionwing.pk'), csp);
+  assert.ok(dir('img-src').includes('https://i.ytimg.com'), csp);
+  assert.ok(dir('script-src').includes("'self'") && !dir('script-src').includes("'unsafe-inline'"), csp);
+});

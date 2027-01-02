@@ -58,9 +58,12 @@ const SUN = '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentCol
 // a letter avatar for a repo's owner, in a colour from its name (no request to GitHub: the CSP allows no other images)
 const hue = (s) => { let h = 0; for (const ch of String(s).toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 const avatar = (repo) => { const o = String(repo).split('/')[0] || '?'; return `<span class="av" style="--h:${hue(o)}" aria-hidden="true">${esc(o.replace(/[^a-z0-9]/gi, '').charAt(0) || '?')}</span>`; };
+// SolutionWing's videos card (<sw-videos>, home page only): the channel's latest videos, Subscribe on YouTube and
+// Follow on Instagram. The script and the videos come from www.solutionwing.pk, the thumbnails from i.ytimg.com (CSP).
+const SW_VIDEOS_JS = 'https://www.solutionwing.pk/embed/videos.js';
 const NAV = [['/', 'Home'], ['/#rising', 'Trending'], ['/#new', 'New'], ['/c/', 'Categories'], ['/safety/', 'Code checks'], ['/fakes/', 'Fake repos'], ['/check/', 'Check a repo'], ['/about/', 'About']];
 
-function layout({ title, description, path, body, jsonld = null, noindex = false }) {
+function layout({ title, description, path, body, jsonld = null, noindex = false, head = '' }) {
   const url = `${SITE}${path}`;
   const full = title === 'AgentScout' ? 'AgentScout: new MCP servers and Agent Skills, checked before you install' : `${title} · AgentScout`;
   return `<!DOCTYPE html>
@@ -82,7 +85,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og:t
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CSS}</style>
 <script src="/assets/theme.js?v=${VERSION}"></script>
-${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
+${head}${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><div class="bar">
@@ -155,6 +158,8 @@ emit('/', layout({
   title: 'AgentScout',
   description: `New MCP servers and Agent Skills every day, with real star growth, exact install commands and an automated check of their code. ${num(S.tracked)} tracked. Add it to Claude Code, Cursor or VS Code as an MCP server.`,
   path: '/',
+  head: `<script src="${SW_VIDEOS_JS}" defer></script>
+`,
   jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'AgentScout', url: `${SITE}/`, publisher: { '@type': 'Organization', name: 'SolutionWing', url: 'https://www.solutionwing.pk/' } },
   body: `<div class="wrap">
 <div class="hero"><div>
@@ -212,7 +217,9 @@ ${rows(newest)}
 <p class="fine">${Object.values(RULES).slice(0, 6).map((r) => esc(r.title)).join(' · ')} · and more.</p>
 <p class="fine">${num(S.clean)} with no issues found, ${num(S.review)} with something to review, ${num(S.attention)} that need attention.</p>
 <a class="btn" href="/safety/">See all code checks</a></div>
-</div></section>`,
+</div></section>
+
+<section id="videos"><div class="wrap"><sw-videos></sw-videos></div></section>`,
 }));
 
 /* ---------------- one page per repo ---------------- */
@@ -612,6 +619,7 @@ emit('/privacy/', layout({
 <p class="lead">AgentScout has no accounts and no cookies. It does not ask who you are, and page visits are counted only as anonymous daily totals, never with your IP address, a cookie or any id of a person.</p>
 <h2>Page visits</h2>
 <p>The pages of this site load SolutionWing's own visit counter (<code>/count.js</code>). It sends <code>www.solutionwing.pk</code> the page, the referring site, whether the screen is a phone, tablet or desktop, and roughly how long the page stayed open and how far it was scrolled. The server adds the country and city from its host's headers and keeps only daily totals: never the IP address, a cookie, any id of a person, or anything you type. Nothing is counted when your browser sends Do Not Track or Global Privacy Control.</p>
+<p>The home page also shows SolutionWing's latest videos. Its script comes from <code>www.solutionwing.pk</code>, which it asks for the list of videos when the card comes near the screen; the thumbnails load from YouTube (<code>i.ytimg.com</code>), which, like any host, sees the IP address of that request. No YouTube player loads on the page: a video opens on YouTube in a new tab. A click on Subscribe, Follow or a video is counted as a daily total for this site, under the same rules as the visit counter.</p>
 <p>A light or dark choice, if you make one, is kept only in your browser and never sent.</p>
 <h2>The MCP server and the API</h2>
 <p>MCP tool calls and API requests are not counted: the counter runs only in the site's pages. A request to <code>${esc(MCP_URL)}</code> or <code>/api/scan</code> is answered from public data and then forgotten: AgentScout does not write requests, tool arguments or IP addresses to any log or database. It needs no key, so there is no credential to keep.</p>
@@ -622,7 +630,7 @@ emit('/privacy/', layout({
 <p>Everything AgentScout shows comes from public GitHub repos and the public MCP Registry. A secret found in a repo is never copied: only its file and line are shown. To have a repo removed or a finding corrected, <a href="https://github.com/MuhammadAwais98/agent-scout/issues">open an issue</a>.</p>
 <h2>Contact</h2>
 <p>AgentScout is run by <a href="https://www.solutionwing.pk/">SolutionWing</a>. Questions: <a href="https://github.com/MuhammadAwais98/agent-scout/issues">GitHub issues</a>.</p>
-<p class="fine">Last updated 2026-12-27.</p>
+<p class="fine">Last updated 2027-01-02.</p>
 </div>`,
 }));
 
