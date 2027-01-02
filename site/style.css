@@ -398,6 +398,6 @@ section .cards { margin-top: 4px; }
 
 /* SolutionWing's videos card on the home page (<sw-videos>, from www.solutionwing.pk/embed/videos.js): in a section
    card like the others; it draws its own box in the text colour */
-#videos sw-videos { --sw-videos-margin: 0; }
+#videos sw-videos { --sw-videos-margin: 0; --sw-videos-bg: transparent; --sw-videos-border: none; }
 /* on phones: as wide as the panels above it and the footer, and less padding around the card's own box */
 @media (max-width: 640px) { #videos > .wrap { width: min(1440px, 100% - 40px); padding: 12px; } }
